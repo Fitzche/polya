@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr" data-plateforme="web">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: https://api.github.com; worker-src 'self' blob:; manifest-src 'self'" />
+  <title>Polya</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icones/icone-192.png" />
+  <link rel="apple-touch-icon" href="icones/icone-192.png" />
+  <meta name="theme-color" content="#0f1217" />
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">∑</div>
+        <div class="brand-text">
+          <strong>Polya</strong>
+          <span>atelier d'apprentissage</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <a class="nav-item" data-route="dashboard"><span class="ic" data-icone="accueil"></span>Tableau de bord</a>
+        <div class="nav-titre">Réviser</div>
+        <a class="nav-item" data-route="tescia"><span class="ic" data-icone="chrono"></span>TeScIA</a>
+        <a class="nav-item" data-route="listes"><span class="ic" data-icone="listes"></span>Listes</a>
+        <div class="nav-titre">Écrire</div>
+        <a class="nav-item" data-route="carnet"><span class="ic" data-icone="carnet"></span>Carnet</a>
+        <a class="nav-item" data-route="documents"><span class="ic" data-icone="document"></span>Documents</a>
+        <a class="nav-item" data-route="editeur"><span class="ic" data-icone="formule"></span>Éditeur LaTeX</a>
+        <a class="nav-item" data-route="mur"><span class="ic" data-icone="mur"></span>Mur</a>
+        <div class="nav-titre">Outils</div>
+        <a class="nav-item" data-route="python"><span class="ic" data-icone="terminal"></span>Python</a>
+        <a class="nav-item" data-route="arbres"><span class="ic" data-icone="bibliotheque"></span>Bibliothèque</a>
+        <a class="nav-item" data-route="reglages"><span class="ic" data-icone="reglages"></span>Réglages</a>
+        <button class="nav-plus" id="nav-plus" type="button" aria-expanded="false"><span class="ic" data-icone="chevron" data-taille="14"></span>Plus</button>
+        <div class="nav-secondaire" id="nav-secondaire" hidden>
+          <a class="nav-item" data-route="revisions"><span class="ic" data-icone="revisions"></span>Révisions<em class="badge" id="badge-revisions"></em></a>
+          <a class="nav-item" data-route="exercices"><span class="ic" data-icone="exercices"></span>Exercices</a>
+          <a class="nav-item" data-route="arbre"><span class="ic" data-icone="arbre"></span>Arbre des savoirs</a>
+          <a class="nav-item" data-route="parcours"><span class="ic" data-icone="parcours"></span>Parcours<em class="badge" id="badge-parcours"></em></a>
+          <a class="nav-item" data-route="objectifs"><span class="ic" data-icone="objectifs"></span>Objectifs<em class="badge" id="badge-objectifs"></em></a>
+          <a class="nav-item" data-route="positionnement"><span class="ic" data-icone="positionnement"></span>Positionnement</a>
+          <a class="nav-item" data-route="banc"><span class="ic" data-icone="banc"></span>Banc d'essai</a>
+          <a class="nav-item" data-route="mathraining"><span class="ic" data-icone="mathraining"></span>Mathraining</a>
+          <a class="nav-item" data-route="ressources"><span class="ic" data-icone="ressources"></span>Ressources</a>
+          <a class="nav-item" data-route="statistiques"><span class="ic" data-icone="statistiques"></span>Statistiques</a>
+        </div>
+      </nav>
+
+      <div class="timer-widget" id="timer-widget">
+        <div class="timer-display" id="timer-display">00:00</div>
+        <div class="timer-label" id="timer-label">Aucune séance</div>
+        <div class="timer-actions">
+          <button class="btn btn-small btn-primary" id="timer-toggle">Démarrer</button>
+          <button class="btn btn-small" id="timer-stop" disabled>Terminer</button>
+        </div>
+      </div>
+    </aside>
+    <!-- Sur un écran étroit, la barre latérale devient un tiroir : ce voile le referme. -->
+    <div class="voile" id="voile" hidden></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="btn btn-ghost btn-icone menu-mobile" id="btn-menu" type="button" aria-label="Ouvrir le menu"><span data-icone="menu" data-taille="20"></span></button>
+        <div class="crumbs" id="crumbs"></div>
+        <div class="topbar-actions">
+          <button class="timer-mini" id="timer-mini" hidden
+                  title="Séance en cours — cliquer pour rétablir la barre latérale">00:00</button>
+          <input type="search" id="global-search" class="search" placeholder="Rechercher…   (Ctrl+K)" />
+          <button class="btn btn-ghost btn-icone" id="btn-synchro" type="button" title="Synchroniser mes appareils"><span data-icone="synchro"></span></button>
+          <button class="btn btn-ghost btn-icone" id="btn-sync" type="button" title="Synchroniser Mathraining"><span data-icone="mathraining"></span></button>
+        </div>
+      </header>
+      <div class="view" id="view"><div class="loading">Chargement…</div></div>
+      <!-- Navigation du pouce, sur téléphone : quatre destinations et le menu complet. -->
+      <nav class="barre-mobile" id="barre-mobile" aria-label="Navigation rapide">
+        <a class="bm-item" data-route="dashboard"><span data-icone="accueil" data-taille="22"></span><span>Accueil</span></a>
+        <a class="bm-item" data-route="listes"><span data-icone="listes" data-taille="22"></span><span>Listes</span></a>
+        <a class="bm-item" data-route="documents"><span data-icone="document" data-taille="22"></span><span>Documents</span></a>
+        <a class="bm-item" data-route="carnet"><span data-icone="carnet" data-taille="22"></span><span>Carnet</span></a>
+        <button class="bm-item" id="bm-menu" type="button"><span data-icone="menu" data-taille="22"></span><span>Menu</span></button>
+      </nav>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <div class="modal-root" id="modal-root" hidden></div>
+
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="js/web/pont.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

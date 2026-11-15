@@ -1,0 +1,453 @@
+// Documents : un éditeur visuel, façon traitement de texte.
+//
+// L'éditeur LaTeX sert à préparer un rendu pour Mathraining : on y écrit des
+// balises et on regarde l'aperçu à côté. Ici c'est l'inverse — on écrit dans
+// la page elle-même, la mise en forme se voit au moment où on la pose, et le
+// document part en PDF tel qu'il est à l'écran. C'est l'outil pour une fiche
+// de synthèse, un compte rendu, une lettre.
+//
+// La page est un `contenteditable` ; les commandes de mise en forme passent
+// par `execCommand`, dépréciée mais toujours servie par Chromium, et seule à
+// alimenter la pile d'annulation du navigateur (Ctrl+Z). Ce qui est enregistré
+// passe toujours par `document-html.js`, qui n'admet qu'un jeu de balises
+// restreint — voir ce fichier pour le pourquoi.
+
+import { el, clear, toast, modal, confirmDialog, formatDate, uid, renderTeX } from '../ui.js';
+import { S, save, api } from '../state.js';
+import { icone } from '../icones.js';
+import {
+  nettoyer, serialiser, hydrater, htmlFormule, htmlTableau, texteDe, reduireImage,
+} from '../components/document-html.js';
+
+const STYLES = [
+  ['p', 'Paragraphe'], ['h1', 'Titre 1'], ['h2', 'Titre 2'], ['h3', 'Titre 3'],
+  ['blockquote', 'Citation'], ['pre', 'Code'],
+];
+
+const ajouter = (parent, ...enfants) => parent.append(...enfants.filter(Boolean));
+const compterMots = (texte) => (texte.trim() ? texte.trim().split(/\s+/).length : 0);
+
+export default function documents({ host, param, setCrumbs }) {
+  setCrumbs([{ label: 'Documents' }]);
+  host.classList.add('no-pad');
+
+  if (!Array.isArray(S.data.documents)) S.data.documents = [];
+  const tous = () => S.data.documents;
+  let courant = tous().find((d) => d.id === param) || tous()[0] || null;
+
+  const zone = el('div', { class: 'doc-wrap' });
+  const liste = el('div', { class: 'doc-liste' });
+  const centre = el('div', { class: 'doc-centre' });
+  host.append(zone);
+
+  function nouveau() {
+    const d = { id: uid('doc'), titre: 'Nouveau document', html: '<p><br></p>', maj: new Date().toISOString() };
+    tous().unshift(d);
+    save('documents');
+    courant = d;
+    peindre();
+  }
+
+  function peindre() {
+    clear(zone);
+    if (!tous().length) {
+      zone.classList.add('doc-vide');
+      zone.append(el('div', { class: 'empty', style: { margin: '40px auto', maxWidth: '520px' } },
+        el('div', { class: 'big' }, icone('document', 34)),
+        el('h2', {}, 'Documents'),
+        el('p', {}, 'Écris ici comme dans un traitement de texte : titres, listes, tableaux, images et '
+          + 'formules se mettent en forme dans la page, et le document s\'exporte en PDF.'),
+        el('button', { class: 'btn btn-primary', onClick: nouveau }, '+ Créer un document')));
+      return;
+    }
+    zone.classList.remove('doc-vide');
+    if (!courant || !tous().includes(courant)) courant = tous()[0];
+    zone.append(liste, centre);
+    peindreListe();
+    peindreCentre();
+  }
+
+  function peindreListe() {
+    clear(liste);
+    liste.append(el('div', { class: 'row', style: { marginBottom: '10px' } },
+      el('strong', {}, 'Mes documents'),
+      el('span', { class: 'spacer' }),
+      el('button', { class: 'btn btn-small btn-primary', title: 'Nouveau document', onClick: nouveau }, '+')));
+    const tries = [...tous()].sort((a, b) => String(b.maj || '').localeCompare(String(a.maj || '')));
+    for (const d of tries) {
+      liste.append(el('div', {
+        class: `list-item doc-entree${d === courant ? ' actif' : ''}`,
+        onClick: () => { if (d !== courant) { enregistrerMaintenant(); courant = d; peindreListe(); peindreCentre(); } },
+      },
+      el('div', { class: 'grow' },
+        el('div', { class: 'title' }, d.titre || 'Sans titre'),
+        el('div', { class: 'faint' }, formatDate(d.maj)))));
+    }
+  }
+
+  // Écriture en attente du document ouvert : posée par `peindreCentre`, soldée
+  // avant de changer de document.
+  let enregistrerMaintenant = () => {};
+
+  function peindreCentre() {
+    enregistrerMaintenant();
+    clear(centre);
+    const doc = courant;
+
+    const page = el('div', {
+      class: 'doc-page prose', contenteditable: 'true', spellcheck: 'true',
+      'data-vide': 'Commence à écrire…',
+    });
+    page.innerHTML = nettoyer(doc.html) || '<p><br></p>';
+    hydrater(page);
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* ancien moteur */ }
+
+    const etat = el('div', { class: 'doc-etat' });
+    const titre = el('input', { type: 'text', class: 'doc-titre', value: doc.titre || '', placeholder: 'Titre du document' });
+
+    // --- Enregistrement ---------------------------------------------------------
+    //
+    // Sérialiser le document relit tout son HTML, images comprises : on ne le
+    // fait pas à chaque frappe, mais à la fin de la rafale.
+    let minuteur = null;
+    const ecrire = () => {
+      minuteur = null;
+      doc.html = serialiser(page);
+      doc.maj = new Date().toISOString();
+      save('documents');
+      etat.textContent = `${compterMots(texteDe(doc.html))} mot(s) · enregistré`;
+    };
+    const apresEdition = () => {
+      clearTimeout(minuteur);
+      minuteur = setTimeout(ecrire, 350);
+      etat.textContent = 'modifié…';
+    };
+    enregistrerMaintenant = () => { if (minuteur) { clearTimeout(minuteur); ecrire(); } };
+    etat.textContent = `${compterMots(texteDe(doc.html))} mot(s)`;
+
+    titre.addEventListener('input', () => {
+      doc.titre = titre.value;
+      doc.maj = new Date().toISOString();
+      save('documents');
+      const entree = liste.querySelector('.doc-entree.actif .title');
+      if (entree) entree.textContent = titre.value || 'Sans titre';
+      const option = [...choix.options].find((o) => o.value === doc.id);
+      if (option) option.textContent = titre.value || 'Sans titre';
+    });
+
+    // --- Sélection ---------------------------------------------------------------------
+    //
+    // Ouvrir une fenêtre (formule, lien) ou dérouler la liste des styles fait
+    // perdre la sélection de la page. On la garde donc de côté, et on la
+    // rétablit avant chaque commande.
+    let plage = null;
+    const dansLaPage = (noeud) => !!noeud && page.contains(noeud);
+    const surSelection = () => {
+      if (!page.isConnected) { document.removeEventListener('selectionchange', surSelection); return; }
+      const s = window.getSelection();
+      if (s.rangeCount && dansLaPage(s.anchorNode)) {
+        plage = s.getRangeAt(0).cloneRange();
+        majBarre();
+      }
+    };
+    document.addEventListener('selectionchange', surSelection);
+    const retablir = () => {
+      page.focus();
+      if (!plage) return;
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(plage);
+    };
+    const commande = (nom, valeur = null) => {
+      retablir();
+      document.execCommand(nom, false, valeur);
+      apresEdition();
+      majBarre();
+    };
+    const inserer = (html) => {
+      retablir();
+      document.execCommand('insertHTML', false, html);
+      hydrater(page);
+      apresEdition();
+    };
+
+    // --- Formules -----------------------------------------------------------------------------
+
+    function saisirFormule(existante = null) {
+      const source = el('textarea', {
+        class: 'mono', spellcheck: 'false', placeholder: '\\frac{a}{b}, \\sqrt{x}, \\sum_{k=0}^{n} k…',
+        style: { minHeight: '90px' },
+      });
+      source.value = existante ? existante.dataset.tex || '' : '';
+      const bloc = el('input', { type: 'checkbox' });
+      bloc.checked = existante ? existante.hasAttribute('data-bloc') : false;
+      const apercu = el('div', { class: 'doc-formule-apercu' });
+      const rendre = () => { apercu.innerHTML = source.value.trim() ? renderTeX(source.value, bloc.checked) : ''; };
+      source.addEventListener('input', rendre);
+      bloc.addEventListener('change', rendre);
+      rendre();
+      const valider = () => {
+        const tex = source.value.trim();
+        if (!tex) return;
+        if (existante) {
+          existante.dataset.tex = tex;
+          existante.toggleAttribute('data-bloc', bloc.checked);
+          hydrater(page);
+          apresEdition();
+        } else {
+          // L'espace insécable qui suit donne au curseur un endroit où se
+          // poser après la formule, qui n'est pas elle-même modifiable.
+          inserer(`${htmlFormule(tex, bloc.checked)}&nbsp;`);
+        }
+      };
+      modal(existante ? 'Modifier la formule' : 'Insérer une formule', el('div', {},
+        el('label', { class: 'field' }, el('span', {}, 'LaTeX'), source),
+        el('label', { class: 'row', style: { marginBottom: '10px' } }, bloc, el('span', {}, 'Centrée sur sa propre ligne')),
+        apercu), {
+        actions: [
+          existante ? {
+            label: 'Retirer', class: 'btn-danger',
+            onClick: () => { existante.remove(); apresEdition(); },
+          } : null,
+          { label: 'Annuler' },
+          { label: existante ? 'Modifier' : 'Insérer', class: 'btn-primary', onClick: valider },
+        ].filter(Boolean),
+        onClose: () => page.focus(),
+      });
+      setTimeout(() => source.focus(), 40);
+    }
+
+    page.addEventListener('click', (e) => {
+      const formule = e.target.closest?.('.doc-formule');
+      if (formule && page.contains(formule)) saisirFormule(formule);
+    });
+
+    // --- Liens, images, tableaux -----------------------------------------------------------------
+
+    function saisirLien() {
+      const adresse = el('input', { type: 'url', placeholder: 'https://…' });
+      modal('Insérer un lien', el('label', { class: 'field' }, el('span', {}, 'Adresse'), adresse), {
+        actions: [{ label: 'Annuler' }, {
+          label: 'Insérer', class: 'btn-primary',
+          onClick: () => {
+            const url = adresse.value.trim();
+            if (!/^(https?:\/\/|mailto:)/i.test(url)) { toast('L\'adresse doit commencer par http://, https:// ou mailto:', 'warn'); return true; }
+            const texte = plage && !plage.collapsed ? null : url;
+            if (texte) inserer(`<a href="${url.replace(/"/g, '%22')}">${url.replace(/[&<>]/g, '')}</a>`);
+            else commande('createLink', url);
+            return false;
+          },
+        }],
+        onClose: () => page.focus(),
+      });
+      setTimeout(() => adresse.focus(), 40);
+    }
+
+    async function insererImage(fichier) {
+      try {
+        const { src, largeur } = await reduireImage(fichier);
+        inserer(`<img src="${src}" alt="" width="${Math.min(largeur, 640)}">`);
+      } catch (err) {
+        toast(`Image refusée : ${err.message}`, 'warn');
+      }
+    }
+
+    function choisirImage() {
+      const champ = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
+      champ.addEventListener('change', () => { if (champ.files[0]) insererImage(champ.files[0]); });
+      champ.click();
+    }
+
+    const celluleCourante = () => {
+      const noeud = plage?.startContainer;
+      const element = noeud && (noeud.nodeType === 1 ? noeud : noeud.parentElement);
+      const cellule = element?.closest?.('td, th');
+      return cellule && page.contains(cellule) ? cellule : null;
+    };
+
+    function tableau(action) {
+      const cellule = celluleCourante();
+      if (!cellule) return;
+      const rangee = cellule.parentElement;
+      const table = rangee.closest('table');
+      const colonne = [...rangee.children].indexOf(cellule);
+      const vide = (balise) => { const c = document.createElement(balise); c.append(document.createElement('br')); return c; };
+      if (action === 'ligne+') {
+        const nouvelle = document.createElement('tr');
+        for (let k = 0; k < rangee.children.length; k += 1) nouvelle.append(vide('td'));
+        rangee.after(nouvelle);
+      } else if (action === 'colonne+') {
+        for (const r of table.querySelectorAll('tr')) {
+          const repere = r.children[colonne];
+          if (repere) repere.after(vide(repere.tagName.toLowerCase()));
+        }
+      } else if (action === 'ligne-') {
+        if (table.querySelectorAll('tr').length <= 1) table.remove(); else rangee.remove();
+      } else if (action === 'colonne-') {
+        if (rangee.children.length <= 1) table.remove();
+        else for (const r of table.querySelectorAll('tr')) r.children[colonne]?.remove();
+      }
+      apresEdition();
+      majBarre();
+    }
+
+    // --- Barre d'outils ----------------------------------------------------------------------------------
+    //
+    // `mousedown` + `preventDefault` et non `click` : un clic prendrait le focus
+    // à la page, et la sélection à mettre en forme disparaîtrait avant la commande.
+    const outil = (contenu, titreOutil, agir, { etatCommande = null, classe = '' } = {}) => {
+      const bouton = el('button', {
+        class: `doc-outil ${classe}`.trim(), title: titreOutil, type: 'button', 'aria-label': titreOutil,
+        onMousedown: (e) => { e.preventDefault(); agir(); },
+      }, contenu);
+      if (etatCommande) bouton.dataset.etat = etatCommande;
+      return bouton;
+    };
+    const separateur = () => el('span', { class: 'doc-sep' });
+
+    const style = el('select', { class: 'doc-style', title: 'Style du paragraphe' },
+      STYLES.map(([valeur, libelle]) => el('option', { value: valeur }, libelle)));
+    style.addEventListener('change', () => commande('formatBlock', `<${style.value}>`));
+
+    const outilsTableau = el('span', { class: 'doc-outils-tableau', hidden: true },
+      separateur(),
+      outil('+ ligne', 'Ajouter une ligne sous celle-ci', () => tableau('ligne+')),
+      outil('+ colonne', 'Ajouter une colonne à droite', () => tableau('colonne+')),
+      outil('− ligne', 'Supprimer cette ligne', () => tableau('ligne-')),
+      outil('− colonne', 'Supprimer cette colonne', () => tableau('colonne-')));
+
+    const barre = el('div', { class: 'doc-barre' },
+      style,
+      separateur(),
+      outil(el('b', {}, 'G'), 'Gras (Ctrl+B)', () => commande('bold'), { etatCommande: 'bold' }),
+      outil(el('i', {}, 'I'), 'Italique (Ctrl+I)', () => commande('italic'), { etatCommande: 'italic' }),
+      outil(el('u', {}, 'S'), 'Souligné (Ctrl+U)', () => commande('underline'), { etatCommande: 'underline' }),
+      outil(el('s', {}, 'B'), 'Barré', () => commande('strikeThrough'), { etatCommande: 'strikeThrough' }),
+      separateur(),
+      outil('• Liste', 'Liste à puces', () => commande('insertUnorderedList'), { etatCommande: 'insertUnorderedList' }),
+      outil('1. Liste', 'Liste numérotée', () => commande('insertOrderedList'), { etatCommande: 'insertOrderedList' }),
+      separateur(),
+      outil('⟸', 'Aligner à gauche', () => commande('justifyLeft'), { etatCommande: 'justifyLeft' }),
+      outil('⟺', 'Centrer', () => commande('justifyCenter'), { etatCommande: 'justifyCenter' }),
+      outil('⟹', 'Aligner à droite', () => commande('justifyRight'), { etatCommande: 'justifyRight' }),
+      separateur(),
+      outil('∑ Formule', 'Insérer une formule (Ctrl+M)', () => saisirFormule(), { classe: 'doc-outil-fort' }),
+      outil('Tableau', 'Insérer un tableau', () => inserer(htmlTableau(3, 3))),
+      outil('Image', 'Insérer une image (ou colle-la dans la page)', choisirImage),
+      outil('Lien', 'Insérer un lien', saisirLien),
+      outil('—', 'Ligne de séparation', () => commande('insertHorizontalRule')),
+      outilsTableau,
+      separateur(),
+      outil('↶', 'Annuler (Ctrl+Z)', () => commande('undo')),
+      outil('↷', 'Rétablir (Ctrl+Y)', () => commande('redo')));
+
+    function majBarre() {
+      for (const bouton of barre.querySelectorAll('[data-etat]')) {
+        let actif = false;
+        try { actif = document.queryCommandState(bouton.dataset.etat); } catch { actif = false; }
+        bouton.setAttribute('aria-pressed', actif ? 'true' : 'false');
+      }
+      let bloc = 'p';
+      try { bloc = String(document.queryCommandValue('formatBlock') || 'p').toLowerCase().replace(/[<>]/g, ''); } catch { bloc = 'p'; }
+      style.value = STYLES.some(([v]) => v === bloc) ? bloc : 'p';
+      outilsTableau.hidden = !celluleCourante();
+    }
+
+    // --- Frappe, collage, dépôt -----------------------------------------------------------------------------
+
+    page.addEventListener('input', apresEdition);
+
+    page.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        saisirFormule();
+        return;
+      }
+      // Dans un tableau, Tab passe à la cellule suivante — et en crée une ligne
+      // au bout — au lieu de quitter la page.
+      if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {
+        const cellule = celluleCourante();
+        if (!cellule) return;
+        e.preventDefault();
+        const cellules = [...cellule.closest('table').querySelectorAll('td, th')];
+        let cible = cellules[cellules.indexOf(cellule) + (e.shiftKey ? -1 : 1)];
+        if (!cible && !e.shiftKey) {
+          tableau('ligne+');
+          cible = cellule.parentElement.nextElementSibling?.firstElementChild;
+        }
+        if (!cible) return;
+        const s = window.getSelection();
+        const r = document.createRange();
+        r.selectNodeContents(cible);
+        s.removeAllRanges();
+        s.addRange(r);
+      }
+    });
+
+    page.addEventListener('paste', (e) => {
+      const presse = e.clipboardData;
+      if (!presse) return;
+      const image = [...presse.files].find((f) => f.type.startsWith('image/'));
+      if (image) { e.preventDefault(); insererImage(image); return; }
+      const html = presse.getData('text/html');
+      if (!html) return; // texte brut : le navigateur s'en charge très bien
+      e.preventDefault();
+      inserer(nettoyer(html));
+    });
+    page.addEventListener('drop', (e) => {
+      const image = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith('image/'));
+      if (!image) return;
+      e.preventDefault();
+      insererImage(image);
+    });
+
+    // --- Actions sur le document -------------------------------------------------------------------------------
+
+    const choix = el('select', { class: 'doc-choix', title: 'Changer de document' },
+      tous().map((d) => el('option', { value: d.id, selected: d === doc || null }, d.titre || 'Sans titre')));
+    choix.addEventListener('change', () => {
+      enregistrerMaintenant();
+      courant = tous().find((d) => d.id === choix.value) || courant;
+      peindreListe();
+      peindreCentre();
+    });
+
+    const entete = el('div', { class: 'doc-entete' },
+      choix,
+      el('button', { class: 'btn btn-small doc-nouveau', title: 'Nouveau document', onClick: nouveau }, '+'),
+      titre,
+      el('button', {
+        class: 'btn btn-small',
+        title: 'Exporter le document en PDF',
+        onClick: async (e) => {
+          const bouton = e.currentTarget;
+          enregistrerMaintenant();
+          bouton.disabled = true;
+          try {
+            const r = await api.app.renduPdf({ titre: doc.titre, corps: page.innerHTML });
+            if (r?.ok) toast(r.message || 'PDF enregistré.');
+            else if (r?.erreur) toast(`Export impossible : ${r.erreur}`, 'warn', 6000);
+          } finally {
+            bouton.disabled = false;
+          }
+        },
+      }, '⇩ PDF'),
+      el('button', {
+        class: 'btn btn-small btn-danger',
+        onClick: async () => {
+          if (!await confirmDialog('Supprimer ce document ?', `« ${doc.titre || 'Sans titre'} » sera définitivement supprimé.`, { danger: true })) return;
+          clearTimeout(minuteur);
+          minuteur = null;
+          S.data.documents = tous().filter((d) => d !== doc);
+          save('documents');
+          courant = tous()[0] || null;
+          peindre();
+        },
+      }, 'Supprimer'));
+
+    ajouter(centre, entete, barre, el('div', { class: 'doc-defile' }, page), etat);
+    majBarre();
+  }
+
+  peindre();
+}

@@ -1,0 +1,1896 @@
+/* Polya — feuille de style unique. Thème sombre par défaut, thème clair via
+   [data-theme="clair"] sur <html>.
+
+   Ce qui tient l'ensemble : les surfaces se distinguent par leur ton, pas par
+   des filets ; une seule couleur d'accent, réservée à l'action principale et à
+   l'état actif ; des commandes de hauteur constante ; de l'air entre les blocs.
+   Tout le reste de la feuille lit ces jetons — changer une teinte ici la
+   change partout. */
+
+:root {
+  --bg: #0f1217;
+  --bg-soft: #0b0e12;
+  --panel: #171b22;
+  --panel-2: #1f252e;
+  --panel-3: #29303b;
+  --border: #2b323d;
+  --border-soft: #1f252d;
+  --text: #e9edf2;
+  --text-dim: #aeb8c4;
+  --text-faint: #7f8a98;
+  --accent: #4fd6a3;
+  --accent-dim: #3cc08e;
+  /* Texte posé sur un fond d'accent : sombre ici, blanc en thème clair. */
+  --sur-accent: #06140e;
+  --violet: #ab98ff;
+  --blue: #73b3ff;
+  --amber: #f3c455;
+  --rose: #ff8c9a;
+  --shadow: 0 14px 36px rgba(0, 0, 0, .5);
+  --radius: 14px;
+  --radius-sm: 9px;
+  --mono: "Cascadia Mono", "Consolas", "SF Mono", "Roboto Mono", monospace;
+  /* « Segoe UI Symbol » avant le repli automatique : les quelques pictogrammes
+     encore écrits en caractères (✎ ⏱ ⚖ …) y sont monochromes, alors que le
+     repli par défaut de Windows les rend en émoji couleur. */
+  --sans: "Segoe UI Variable Text", "Segoe UI", "Segoe UI Symbol", system-ui, -apple-system, "Roboto", sans-serif;
+  /* Trois noms employés par l'atelier Python et l'éditeur d'algorithme, qui
+     n'avaient jamais été définis : leurs filets ne s'affichaient pas du tout. */
+  --bord: var(--border);
+  --muted: var(--text-faint);
+  --rouge: var(--rose);
+}
+
+html[data-theme="clair"] {
+  --bg: #f4f6f9;
+  --bg-soft: #eceff4;
+  --panel: #ffffff;
+  --panel-2: #f0f3f7;
+  --panel-3: #e4e9f0;
+  --border: #d6dde6;
+  --border-soft: #e6ebf1;
+  --text: #131a23;
+  --text-dim: #485564;
+  --text-faint: #748091;
+  /* Les teintes pastel du thème sombre sont illisibles sur du blanc : chacune
+     a ici sa version foncée, de contraste suffisant pour du texte. */
+  --accent: #0f9d6f;
+  --accent-dim: #0c8a61;
+  --sur-accent: #ffffff;
+  --violet: #6a4de0;
+  --blue: #1d6fd8;
+  --amber: #a56f00;
+  --rose: #d2364f;
+  --shadow: 0 14px 36px rgba(25, 40, 70, .14);
+}
+
+* { box-sizing: border-box; }
+
+/* L'attribut `hidden` doit toujours l'emporter : sans cette règle, un `display`
+   posé par une classe (.modal-root, .exercise-body…) le neutralise, et un
+   conteneur censé être masqué reste actif — l'overlay des modales couvrait
+   alors toute l'application et interceptait chaque clic. */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le navigateur dessine par défaut un ascenseur clair, qui tranche violemment
+   sur le thème sombre — c'est le premier défaut visible de l'application. */
+* { scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border); border-radius: 6px;
+  border: 3px solid var(--bg); background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text); }
+
+/* Repère de focus clavier. `:focus-visible` ne se déclenche qu'à la navigation
+   au clavier : la souris ne laisse donc aucun halo, mais l'application reste
+   utilisable sans elle. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+a { color: var(--blue); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, h4 { margin: 0 0 .5em; font-weight: 650; letter-spacing: -.01em; }
+h1 { font-size: 1.55rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0 0 .8em; }
+code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); padding: .1em .35em; border-radius: 4px; }
+
+/* --- Squelette ----------------------------------------------------------- */
+
+/* `min-height: 0` sur chaque conteneur flex ou grid : sans lui, un enfant en
+   `overflow: auto` s'étire à la hauteur de son contenu au lieu de défiler, et le
+   bas de la page devient inatteignable puisque le body ne défile pas. */
+/* `grid-template-rows: minmax(0, 1fr)` est indispensable : sans lui la ligne
+   implicite est en `auto`, donc dimensionnée sur le contenu. Quand un écran est
+   plus haut que la fenêtre, la ligne grandit au-delà des 100vh, `.main` et
+   `.view` grandissent avec elle, et `overflow: hidden` ci-dessous coupe le bas
+   — sans qu'aucune barre de défilement n'apparaisse, puisque `.view` n'est
+   jamais contraint et que son `overflow-y: auto` ne se déclenche donc pas.
+   C'est ce qui rendait le clavier de l'éditeur inatteignable : mesuré à
+   1040x620, `.view` faisait 710 px pour 581 px de fenêtre. Le `minmax(0, …)`
+   borne la ligne à la hauteur disponible et autorise les enfants à passer sous
+   leur taille de contenu, ce qui rend enfin la main aux `overflow` internes. */
+/* `100dvh` après `100vh` : sur téléphone, `vh` compte la barre d'adresse même
+   quand elle est affichée, et le bas de l'application passe dessous. */
+.app {
+  display: grid; grid-template-columns: 246px 1fr; grid-template-rows: minmax(0, 1fr);
+  height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
+}
+
+.sidebar {
+  background: var(--bg-soft);
+  border-right: 1px solid var(--border-soft);
+  display: flex; flex-direction: column;
+  padding: 14px 10px 12px;
+  gap: 8px; min-height: 0;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 10px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 19px; font-weight: 700;
+  background: linear-gradient(140deg, var(--accent), var(--violet));
+  color: var(--sur-accent);
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text strong { font-size: 1.04rem; letter-spacing: .01em; }
+.brand-text span { font-size: .72rem; color: var(--text-faint); }
+
+.nav { display: flex; flex-direction: column; gap: 1px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 7px 10px; min-height: 35px; border-radius: var(--radius-sm);
+  color: var(--text-dim); font-size: .9rem; text-decoration: none;
+  cursor: pointer; user-select: none;
+}
+.nav-item:hover { background: var(--panel); color: var(--text); text-decoration: none; }
+/* L'entrée active : une teinte d'accent, sans filet ni barre. L'icône prend la
+   couleur d'accent, c'est elle qui porte le repère. */
+.nav-item.active {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text); font-weight: 600;
+}
+.nav-item.active .ic { color: var(--accent); }
+.nav-item .ic { width: 18px; height: 18px; display: grid; place-items: center; color: var(--text-faint); flex: none; }
+.nav-item:hover .ic { color: var(--text-dim); }
+.nav-item .badge {
+  margin-left: auto; font-style: normal; font-size: .7rem;
+  background: var(--accent); color: var(--sur-accent); border-radius: 20px;
+  padding: 0 7px; font-weight: 700; line-height: 1.6;
+}
+.nav-item .badge:empty { display: none; }
+.nav-titre {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; font-weight: 650;
+  color: var(--text-faint); padding: 14px 10px 5px; user-select: none;
+}
+
+.timer-widget {
+  margin-top: auto; background: var(--panel); border: 1px solid var(--border-soft);
+  border-radius: var(--radius); padding: 10px 12px 12px; text-align: center;
+}
+.timer-display { font-family: var(--mono); font-size: 1.45rem; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.timer-label { font-size: .74rem; color: var(--text-faint); margin-bottom: 8px; min-height: 1.1em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timer-actions { display: flex; gap: 6px; }
+.timer-actions .btn { flex: 1; justify-content: center; }
+
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* La barre du haut a le ton du contenu : elle le coiffe sans s'en détacher,
+   et un filet très discret suffit à la délimiter quand la page défile. */
+.topbar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 22px; border-bottom: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: .86rem; color: var(--text-faint); min-width: 0; flex: 1; }
+.crumbs a { color: var(--text-dim); }
+.crumbs .sep { opacity: .5; }
+.crumbs .current { color: var(--text); font-weight: 600; }
+.topbar-actions { display: flex; gap: 6px; align-items: center; }
+.search {
+  width: 300px; max-width: 30vw; height: 36px;
+  background: var(--panel); border: 1px solid var(--border-soft); color: var(--text);
+  border-radius: var(--radius-sm); padding: 0 12px; font-size: .86rem; font-family: inherit;
+  transition: border-color .12s ease, box-shadow .12s ease, width .15s ease;
+}
+.search:hover { border-color: var(--border); }
+.search:focus {
+  outline: none; border-color: var(--accent); width: 380px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.view { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 30px 60px; }
+.view.no-pad { padding: 0; }
+
+/* --- Espace de travail élargi ---------------------------------------------
+   La barre latérale et la liste des rendus servent à choisir sur quoi
+   travailler ; une fois qu'on rédige, elles ne font plus que rogner la surface
+   utile. Ce mode les escamote au profit du contenu.
+
+   La barre du haut reste en place : elle porte le bouton du retour, et un mode
+   qui masquerait son propre interrupteur ne se laisserait pas quitter.
+
+   `grid-template-columns: 1fr` et non `0 1fr` : la barre latérale passe en
+   `display: none`, elle disparaît donc de la grille. Avec deux pistes déclarées,
+   `.main` se retrouverait seul dans la première — celle de largeur nulle. */
+body.espace-large .app { grid-template-columns: 1fr; }
+body.espace-large .sidebar { display: none; }
+/* `:not(.no-pad)` est indispensable : ce sélecteur est plus spécifique que
+   `.view.no-pad`, il rendrait donc sa marge à l'éditeur — qui la refuse
+   justement pour que `.ed-wrap` occupe toute la hauteur. Elle lui coûtait
+   36 px de large et 64 px de haut, de quoi repousser le clavier sous la
+   fenêtre à la taille minimale, exactement le défaut corrigé la veille. */
+body.espace-large .view:not(.no-pad) { padding: 16px 18px 48px; }
+body.espace-large .ed-wrap { grid-template-columns: 1fr; }
+body.espace-large .ed-liste { display: none; }
+body.espace-large .ed-centre { padding: 12px 16px; }
+
+/* Commandes qui ne servent que dans ce mode : le sélecteur de rendu et le
+   « + » de l'éditeur, qui remplacent la liste escamotée. */
+.si-large { display: none; }
+body.espace-large .si-large { display: inline-flex; }
+/* Un <select> en `inline-flex` se dessine de travers dans Chromium : il garde
+   son mode d'affichage natif. */
+body.espace-large select.si-large { display: inline-block; }
+
+.btn-espace.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.btn-espace.on { color: var(--accent); }
+.ed-outils .btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+/* Rappel de séance, visible seulement quand la barre latérale est escamotée et
+   qu'un chronomètre tourne (l'attribut `hidden` gouverne le second point). */
+.timer-mini {
+  display: none; align-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--text);
+  border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  font-family: var(--mono); font-size: .82rem; font-variant-numeric: tabular-nums;
+}
+.timer-mini:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+body.espace-large .timer-mini { display: inline-flex; }
+.loading { color: var(--text-faint); padding: 40px; text-align: center; }
+
+/* --- Éléments réutilisables ---------------------------------------------- */
+
+/* Un bouton ordinaire est une surface, pas un contour : c'est ce qui allège
+   les rangées de commandes, où dix filets côte à côte faisaient une grille.
+   Hauteur fixe, pour que boutons, champs et listes déroulantes s'alignent. */
+.btn {
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  padding: 0 13px; min-height: 35px; font-size: .86rem; font-weight: 550;
+  font-family: inherit; cursor: pointer; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--panel-3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--sur-accent); font-weight: 650; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-dim); }
+.btn-violet { background: var(--violet); color: var(--sur-accent); font-weight: 650; }
+.btn-danger { background: color-mix(in srgb, var(--rose) 13%, transparent); color: var(--rose); }
+.btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--rose) 22%, transparent); }
+.btn-ghost { background: transparent; color: var(--text-dim); }
+.btn-ghost:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.btn-small { padding: 0 9px; min-height: 28px; font-size: .78rem; border-radius: 7px; gap: 5px; }
+.btn-block { width: 100%; justify-content: center; }
+.btn-icone { padding: 0; width: 35px; justify-content: center; }
+.btn-icone.btn-small { width: 28px; }
+/* Sur une carte, la surface du bouton se confondrait avec celle du survol :
+   un filet lui rend son bord là où il en a besoin. */
+.card .btn:not(.btn-primary):not(.btn-violet):not(.btn-danger):not(.btn-ghost),
+.modal .btn:not(.btn-primary):not(.btn-violet):not(.btn-danger):not(.btn-ghost) { border-color: var(--border-soft); }
+
+.card {
+  background: var(--panel); border: 1px solid var(--border-soft);
+  border-radius: var(--radius); padding: 18px 20px;
+}
+.card + .card { margin-top: 16px; }
+/* Dans une grille, c'est `gap` qui espace : la marge ci-dessus décalerait la
+   deuxième carte de chaque rangée. */
+.grid > .card + .card { margin-top: 0; }
+.card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.card-title h2, .card-title h3 { margin: 0; }
+
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.tight { gap: 6px; }
+.spacer { flex: 1; }
+.muted { color: var(--text-dim); }
+.faint { color: var(--text-faint); font-size: .82rem; }
+.center { text-align: center; }
+
+/* Un chiffre clé : la couleur est dans la valeur, pas dans un liseré. */
+.stat { background: var(--panel); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px 18px; }
+.stat .value { font-size: 1.8rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stat .label { font-size: .72rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .07em; }
+.stat .sub { font-size: .78rem; color: var(--text-dim); margin-top: 4px; }
+.stat.accent .value { color: var(--accent); }
+.stat.violet .value { color: var(--violet); }
+.stat.blue .value { color: var(--blue); }
+.stat.amber .value { color: var(--amber); }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: .72rem; padding: 2px 9px; border-radius: 20px;
+  background: var(--panel-2); color: var(--text-dim);
+  white-space: nowrap; font-weight: 550;
+}
+.tag.accent { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.tag.violet { background: color-mix(in srgb, var(--violet) 15%, transparent); color: var(--violet); }
+.tag.blue   { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
+.tag.amber  { background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
+.tag.rose   { background: color-mix(in srgb, var(--rose) 15%, transparent); color: var(--rose); }
+
+.progress { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+.empty { text-align: center; color: var(--text-faint); padding: 42px 20px; }
+.empty .big { font-size: 2rem; opacity: .5; }
+
+/* Champs : en creux dans la surface qui les porte, avec un halo d'accent au
+   focus. `search`, `url` et `time` sont dans la liste — un champ oublié ici
+   reste blanc au milieu du thème sombre. */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+input[type="date"], input[type="search"], input[type="url"], input[type="time"], select, textarea {
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  border-radius: var(--radius-sm); padding: 7px 11px; font-family: inherit; font-size: .88rem;
+  width: 100%;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+input[type="date"], input[type="search"], input[type="url"], input[type="time"], select { min-height: 35px; }
+input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--text-faint) 55%, var(--border)); }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+textarea { resize: vertical; min-height: 70px; }
+label.field { display: block; margin-bottom: 12px; }
+label.field > span { display: block; font-size: .78rem; color: var(--text-dim); margin-bottom: 5px; font-weight: 550; }
+input[type="checkbox"], input[type="radio"] { width: auto; min-height: 0; accent-color: var(--accent); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: .87rem; }
+table.data th { text-align: left; color: var(--text-dim); font-weight: 600; font-size: .74rem;
+  text-transform: uppercase; letter-spacing: .05em; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+table.data td { padding: 9px 10px; border-bottom: 1px solid var(--border-soft); }
+table.data tr:hover td { background: var(--panel-2); }
+
+/* --- Heatmap d'activité --------------------------------------------------- */
+
+.heatmap-wrap { overflow-x: auto; padding-bottom: 6px; }
+.heatmap { display: flex; gap: 3px; }
+.heatmap .hm-col { display: flex; flex-direction: column; gap: 3px; }
+.hm-cell { width: 12px; height: 12px; border-radius: 3px; background: var(--panel-2); cursor: pointer; }
+.hm-cell[data-level="0"] { background: color-mix(in srgb, var(--border) 60%, transparent); }
+.hm-cell[data-level="1"] { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); }
+.hm-cell[data-level="2"] { background: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+.hm-cell[data-level="3"] { background: color-mix(in srgb, var(--accent) 70%, var(--bg)); }
+.hm-cell[data-level="4"] { background: var(--accent); }
+.hm-cell.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
+.hm-months { display: flex; gap: 3px; font-size: .68rem; color: var(--text-faint); margin-bottom: 4px; height: 14px; }
+.hm-days { display: flex; flex-direction: column; gap: 3px; font-size: .64rem; color: var(--text-faint);
+  margin-right: 6px; padding-top: 18px; }
+.hm-days span { height: 12px; line-height: 12px; }
+.hm-legend { display: flex; align-items: center; gap: 5px; font-size: .72rem; color: var(--text-faint); }
+
+/* --- Arbre ---------------------------------------------------------------- */
+
+.tree-layout { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 0; height: 100%; min-height: 0; }
+.tree-panel { border-right: 1px solid var(--border); overflow-y: auto; min-height: 0; padding: 16px; background: var(--bg-soft); display: flex; flex-direction: column; }
+.tree-detail { overflow-y: auto; min-height: 0; padding: 22px 26px 60px; min-width: 0; }
+
+.tnode { user-select: none; }
+.tnode-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: .88rem;
+}
+.tnode-row:hover { background: var(--panel); }
+.tnode-row.selected { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
+.tnode-caret { width: 14px; text-align: center; color: var(--text-faint); font-size: .7rem; flex: none; }
+.tnode-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tnode-meter { width: 34px; height: 4px; border-radius: 2px; background: var(--panel-2); flex: none; overflow: hidden; }
+.tnode-meter > i { display: block; height: 100%; background: var(--accent); }
+.tnode-children { margin-left: 13px; border-left: 1px solid var(--border-soft); padding-left: 5px; }
+.tnode[data-kind="matiere"] > .tnode-row { font-weight: 650; font-size: .95rem; }
+.tnode[data-kind="domaine"] > .tnode-row { font-weight: 550; }
+
+/* --- Contenu pédagogique -------------------------------------------------- */
+
+.prose { max-width: 82ch; }
+.prose h3 { margin-top: 1.4em; color: var(--text); }
+.prose ul, .prose ol { padding-left: 1.3em; margin: 0 0 .9em; }
+.prose li { margin-bottom: .25em; }
+.prose blockquote {
+  margin: 0 0 1em; padding: 10px 14px; border-left: 3px solid var(--violet);
+  background: var(--panel-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+/* Figures des sujets TeScIA : scans au trait, sur fond blanc. En thème sombre
+   on les inverse pour qu'elles ne brûlent pas les yeux au milieu du texte. */
+.prose img.figure {
+  display: block; margin: .9em 0; max-width: 100%; height: auto;
+  background: #fff; border-radius: var(--radius-sm); padding: 6px;
+}
+:root:not([data-theme="clair"]) .prose img.figure { filter: invert(1) hue-rotate(180deg); background: transparent; }
+.katex-display { margin: .8em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.prose table.data { margin: .8em 0; }
+.prose table.data td, .prose table.data th { vertical-align: top; }
+.code-block {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; overflow-x: auto; font-size: .85rem; margin: .8em 0;
+}
+.code-block code { background: none; padding: 0; }
+
+.callout { border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius-sm);
+  padding: 12px 14px; margin: 0 0 12px; background: var(--panel); }
+.callout .callout-head { font-weight: 650; font-size: .82rem; text-transform: uppercase;
+  letter-spacing: .05em; margin-bottom: 6px; }
+.callout.definition { border-left-color: var(--blue); } .callout.definition .callout-head { color: var(--blue); }
+.callout.theoreme { border-left-color: var(--violet); } .callout.theoreme .callout-head { color: var(--violet); }
+.callout.propriete { border-left-color: var(--accent); } .callout.propriete .callout-head { color: var(--accent); }
+.callout.methode { border-left-color: var(--amber); } .callout.methode .callout-head { color: var(--amber); }
+.callout.piege { border-left-color: var(--rose); } .callout.piege .callout-head { color: var(--rose); }
+.callout.exemple { border-left-color: var(--text-faint); } .callout.exemple .callout-head { color: var(--text-dim); }
+.callout.demonstration { border-left-color: var(--text-faint); }
+
+.exercise { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); margin-bottom: 12px; }
+.exercise-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.exercise-head:hover { background: var(--panel-2); }
+.exercise-head .ex-title { flex: 1; font-weight: 600; }
+.exercise-body { padding: 0 14px 14px; border-top: 1px solid var(--border-soft); }
+.exercise-body > .prose:first-child { padding-top: 12px; }
+.difficulty { display: inline-flex; gap: 2px; }
+.difficulty i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); display: block; }
+.difficulty i.on { background: var(--amber); }
+.reveal { margin-top: 10px; }
+.reveal summary { cursor: pointer; color: var(--text-dim); font-size: .86rem; padding: 6px 0; }
+.reveal summary:hover { color: var(--text); }
+.reveal[open] summary { color: var(--accent); }
+.reveal .reveal-body { padding: 8px 0 4px 14px; border-left: 2px solid var(--border); }
+
+/* --- Positionnement ------------------------------------------------------- */
+
+.quiz { max-width: 780px; margin: 0 auto; }
+.quiz-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: .8rem; color: var(--text-faint); }
+.quiz-stem { font-size: 1.05rem; margin-bottom: 18px; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice {
+  display: flex; align-items: flex-start; gap: 10px; text-align: left;
+  padding: 11px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--panel); cursor: pointer; font-family: inherit;
+  font-size: .93rem; color: var(--text); width: 100%;
+}
+.choice:hover { border-color: var(--accent); }
+.choice .key { font-family: var(--mono); color: var(--text-faint); flex: none; }
+.choice.correct { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.choice.wrong { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 12%, var(--panel)); }
+.choice:disabled { cursor: default; }
+
+/* Choix multiples : la case doit se lire d'un coup d'œil, sinon on croit à un QCM. */
+.choice-case .case {
+  flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 4px;
+  border: 1.5px solid var(--border); background: var(--bg-soft);
+}
+.choice-case.coche { border-color: var(--accent); }
+.choice-case.coche .case { background: var(--accent); border-color: var(--accent); position: relative; }
+.choice-case.coche .case::after {
+  content: '✓'; position: absolute; inset: 0; color: var(--bg);
+  font-size: .72rem; font-weight: 800; display: grid; place-items: center;
+}
+
+/* Remise en ordre */
+.ordre-pool { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ordre-liste { display: flex; flex-direction: column; gap: 6px; }
+.ordre-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel);
+}
+.ordre-item .rang {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel-2); color: var(--accent); font-size: .78rem; font-weight: 700;
+}
+
+/* Saisie libre */
+/* `width: auto` est nécessaire : la règle générale des champs impose 100 %,
+   ce qui ferait passer le bouton « Valider » à la ligne suivante. */
+.saisie-reponse { font-family: var(--mono); font-size: 1rem; flex: 1 1 auto; width: auto; min-width: 0; }
+.saisie-reponse.juste { border-color: var(--accent); }
+.saisie-reponse.partiel { border-color: var(--amber); }
+.saisie-reponse.faux { border-color: var(--rose); }
+.saisie-redaction { font-size: .95rem; line-height: 1.55; width: 100%; }
+
+/* Aperçu de l'interprétation : ce que l'analyseur a compris de la saisie. */
+.apercu { font-family: var(--mono); font-size: .78rem; margin-top: 6px; min-height: 1.2em; }
+.apercu.ok { color: var(--text-dim); }
+.apercu.ko { color: var(--amber); }
+
+.critere { padding: 6px 0; border-bottom: 1px solid var(--border-soft); gap: 10px; }
+.critere:last-child { border-bottom: none; }
+
+.indice { margin-top: 10px; font-size: .88rem; }
+.indice summary { cursor: pointer; color: var(--blue); }
+.indice summary::marker { color: var(--text-faint); }
+
+/* Échelle de niveau : curseur qui se déplace entre les paliers du cursus. */
+.echelle { margin: 0 0 18px; }
+.echelle-piste {
+  position: relative; height: 6px; border-radius: 3px; margin: 10px 0 6px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--blue) 55%, transparent),
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    color-mix(in srgb, var(--violet) 60%, transparent));
+}
+.echelle-cran { position: absolute; top: -3px; width: 1px; height: 12px; background: var(--border); }
+.echelle-curseur {
+  position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--text); border: 2px solid var(--bg); transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px var(--border); transition: left .35s ease;
+}
+.echelle-curseur.provisoire { background: var(--text-faint); box-shadow: 0 0 0 1px var(--border); }
+.echelle-libelle { font-size: .78rem; text-align: right; }
+
+/* --- Toasts et fenêtres modales ------------------------------------------- */
+
+.toasts { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 80; }
+.toast {
+  background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm); padding: 10px 14px; box-shadow: var(--shadow);
+  font-size: .87rem; max-width: 360px; animation: slide-in .18s ease-out;
+}
+.toast.error { border-left-color: var(--rose); }
+.toast.warn { border-left-color: var(--amber); }
+@keyframes slide-in { from { opacity: 0; transform: translateX(14px); } }
+
+.modal-root {
+  position: fixed; inset: 0; background: rgba(4, 6, 10, .62);
+  display: grid; place-items: center; z-index: 70; padding: 30px;
+  animation: fondu .12s ease-out;
+}
+.modal {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); width: min(620px, 100%); max-height: 86vh; overflow-y: auto; padding: 22px 24px;
+  animation: monter .16s ease-out;
+}
+.modal h2 { margin-bottom: 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+@keyframes fondu { from { opacity: 0; } }
+@keyframes monter { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+
+/* --- Divers --------------------------------------------------------------- */
+
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  padding: 4px 12px; border-radius: 20px; border: 1px solid transparent;
+  background: var(--panel-2); font-size: .8rem; cursor: pointer; color: var(--text-dim);
+  font-family: inherit; font-weight: 550;
+}
+.pill:hover { color: var(--text); background: var(--panel-3); }
+.pill.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 650; }
+
+.list-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--panel);
+  margin-bottom: 6px;
+}
+.list-item:hover { background: var(--panel-2); }
+.list-item .grow { flex: 1; min-width: 0; }
+.list-item .title { font-weight: 600; }
+.list-item.done { opacity: .55; }
+.list-item.done .title { text-decoration: line-through; }
+
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 150px 1fr 60px; gap: 10px; align-items: center; font-size: .84rem; }
+.bar-track { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--accent); }
+
+.scroll-x { overflow-x: auto; }
+.mono { font-family: var(--mono); }
+.nowrap { white-space: nowrap; }
+.hidden { display: none !important; }
+
+/* --- Lisibilité --------------------------------------------------------------- */
+
+.tnode-row.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.search::placeholder, input::placeholder, textarea::placeholder { color: var(--text-faint); }
+
+/* --- Graphe de l'arbre ------------------------------------------------------- */
+
+.graphe-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.graphe-barre {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+}
+.graphe-svg { flex: 1 1 auto; min-height: 0; width: 100%; display: block; cursor: grab; touch-action: none; }
+.graphe-svg:active { cursor: grabbing; }
+.g-lien { stroke: var(--border); fill: none; }
+.g-lien.actif { stroke: var(--accent); stroke-width: 2; }
+.g-noeud { cursor: pointer; }
+.g-noeud .g-disque { stroke: var(--border); stroke-width: 1.5; transition: stroke .12s, filter .12s; }
+.g-noeud:hover .g-disque { stroke: var(--text); filter: brightness(1.25); }
+.g-noeud.focus .g-disque { stroke: var(--text); stroke-width: 2.5; }
+.g-noeud.selection .g-disque { stroke: var(--accent); stroke-width: 3; }
+.g-texte { fill: var(--text); font-size: 14px; font-weight: 500; pointer-events: none; user-select: none; }
+.g-texte.petit { font-size: 12px; font-weight: 400; fill: var(--text-dim); }
+.g-badge { fill: var(--text-faint); font-size: 11px; pointer-events: none; }
+.graphe-legende { display: flex; gap: 14px; align-items: center; font-size: .74rem; color: var(--text-faint); padding: 6px 0; }
+.graphe-legende i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+
+/* --- Finition ---------------------------------------------------------------
+
+   Rien ici ne change la structure : ce sont les détails qui font la différence
+   entre une interface qui fonctionne et une interface agréable — transitions
+   courtes, hiérarchie typographique lisible, états vides qui disent quoi faire.
+*/
+
+/* Transitions. Volontairement brèves (~120 ms) : au-delà, l'interface donne une
+   impression de lenteur plutôt que de fluidité. */
+.btn, .pill, .choice, .nav-item, .list-item, .card, .stat, .tag {
+  transition: background-color .12s ease, border-color .12s ease,
+              color .12s ease, box-shadow .12s ease, transform .12s ease;
+}
+.btn:active, .pill:active, .choice:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .echelle-curseur { transition: none; }
+}
+
+/* Hiérarchie typographique : les titres d'écran doivent se détacher nettement
+   des titres de cartes, sans quoi l'œil ne sait plus où commence quoi. */
+h1 { font-size: 1.62rem; letter-spacing: -.02em; line-height: 1.2; }
+h2 { font-size: 1.22rem; letter-spacing: -.015em; }
+h3 { font-size: 1.0rem; letter-spacing: -.005em; }
+.card-title h3 { margin-bottom: 0; }
+.stat .label { font-weight: 600; }
+.stat .value { letter-spacing: -.02em; }
+
+
+/* États vides : un écran vide doit expliquer ce qu'il attend, pas rester muet. */
+.empty {
+  text-align: center; color: var(--text-faint); padding: 30px 18px;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+}
+.empty .big { font-size: 1.7rem; opacity: .5; display: block; margin-bottom: 6px; }
+
+/* Le calendrier d'activité occupait à lui seul la moitié de l'accueil : on
+   réduit sa densité visuelle pour qu'il informe sans dominer. */
+.heatmap-cell { rx: 2; }
+.heatmap-legend { opacity: .8; }
+
+/* Barre de titre et zone de contenu : un peu d'air, et une largeur de lecture
+   plafonnée pour les textes longs (une ligne de 200 caractères est illisible). */
+.prose { max-width: 78ch; }
+.prose h3 { margin-top: 1.1em; }
+.prose table { border-collapse: collapse; margin: .6em 0; }
+.prose th, .prose td { border: 1px solid var(--border-soft); padding: 5px 9px; text-align: left; }
+.prose th { background: var(--panel-2); font-weight: 600; }
+.prose blockquote {
+  margin: .6em 0; padding: .3em 0 .3em 12px;
+  border-left: 3px solid var(--border); color: var(--text-dim);
+}
+
+/* Fiches de cours : les blocs typés doivent se distinguer au premier regard. */
+.callout { transition: border-color .12s ease; }
+.callout + .callout { margin-top: 10px; }
+
+/* --- Lecture en plein écran -------------------------------------------------
+
+   Le panneau de détail de l'arbre est trop étroit pour une fiche longue. Cette
+   vue reprend le contenu dans une colonne de lecture, avec un sommaire latéral. */
+
+.plein-ecran {
+  position: fixed; inset: 0; z-index: 80;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  animation: pe-entree .16s ease-out;
+}
+@keyframes pe-entree { from { opacity: 0; transform: scale(.995); } }
+
+.pe-tete {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 22px; border-bottom: 1px solid var(--border);
+  background: var(--bg-soft); flex: none;
+}
+.pe-titres h2 { margin: 0; }
+.pe-titres .faint { font-size: .78rem; }
+.pe-onglets { padding: 10px 22px 0; flex: none; }
+
+.pe-corps {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 22px 28px 60px;
+}
+/* La grille interne est centrée dans le corps. Sans elle, la colonne de texte
+   était plaquée contre le sommaire et tout le vide s'accumulait à gauche. */
+.pe-grille {
+  max-width: 1280px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 34px;
+  align-items: start;
+}
+.pe-colonne { min-width: 0; }
+.pe-colonne .prose { max-width: none; }
+
+/* Sommaire : colonne de droite, collante, masquée si le contenu est court. */
+.pe-sommaire {
+  position: sticky; top: 0; align-self: start;
+  max-height: calc(100vh - 150px); overflow-y: auto;
+  border-left: 1px solid var(--border-soft); padding-left: 14px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.pe-sommaire.vide { display: none; }
+.pe-sommaire-titre {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-faint); font-weight: 600; margin-bottom: 6px;
+}
+.pe-lien {
+  font-size: .8rem; color: var(--text-dim); cursor: pointer;
+  padding: 3px 8px; border-radius: 5px; border-left: 2px solid transparent;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pe-lien:hover { color: var(--text); background: var(--panel); text-decoration: none; }
+.pe-lien.actif { color: var(--accent); border-left-color: var(--accent); background: var(--panel); }
+
+/* Sous 1100 px, le sommaire passerait à l'étroit : on le retire. */
+@media (max-width: 1100px) {
+  .pe-corps { padding: 18px 20px 50px; }
+  .pe-grille { grid-template-columns: minmax(0, 1fr); max-width: 840px; }
+  .pe-sommaire { display: none; }
+}
+
+/* Intertitre de groupe dans la série d'exercices en plein écran : sur un
+   chapitre entier la série couvre plusieurs sous-notions. */
+.pe-groupe {
+  margin: 26px 0 12px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.02rem;
+}
+.pe-groupe:first-child { margin-top: 0; }
+
+/* En plein écran, la fiche gagne en respiration : les blocs sont plus aérés
+   qu'à l'étroit dans le panneau latéral. */
+.plein-ecran .callout { padding: 16px 18px; margin-bottom: 14px; }
+.plein-ecran .quiz-stem, .plein-ecran .prose { font-size: 1.02rem; line-height: 1.62; }
+.plein-ecran .code-block { font-size: .9rem; padding: 12px 15px; }
+
+/* En-tête de bloc de cours : le type reste en capitales, le titre garde sa
+   casse — sinon `text-transform` déformerait les formules rendues par KaTeX. */
+.callout-head { text-transform: none; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.callout-type { text-transform: uppercase; letter-spacing: .06em; flex: none; }
+.callout-sep { opacity: .45; flex: none; }
+.callout-titre { text-transform: none; font-weight: 600; font-size: .95rem; color: var(--text); }
+.callout-titre .katex { font-size: 1em; }
+
+/* --- Autocomplétion LaTeX --------------------------------------------------- */
+
+.ac-liste {
+  position: fixed; z-index: 90;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow);
+  overflow: hidden; max-height: 240px; overflow-y: auto;
+}
+.ac-item {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 6px 10px; cursor: pointer; font-size: .84rem;
+}
+.ac-item code { background: none; padding: 0; color: var(--accent); flex: none; }
+.ac-item .ac-desc { color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-item.actif { background: var(--panel-2); }
+.ac-item:hover { background: var(--panel-2); }
+
+/* --- Éditeur LaTeX ---------------------------------------------------------- */
+
+.ed-wrap {
+  display: grid; grid-template-columns: 240px 1fr;
+  height: 100%; min-height: 0; overflow: hidden;
+}
+.ed-liste {
+  border-right: 1px solid var(--border); padding: 14px;
+  overflow-y: auto; min-height: 0; background: var(--bg-soft);
+}
+.ed-liste .list-item.actif { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
+.ed-centre {
+  padding: 16px 18px; display: flex; flex-direction: column;
+  min-height: 0; min-width: 0; overflow-y: auto;
+}
+.ed-split {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  /* Le bloc prend la place restante et **cède** celle du clavier : c'est lui qui
+     se comprime, jamais le clavier. Un plancher trop haut ici (240px) plus deux
+     colonnes à 200px poussaient le clavier hors de la fenêtre sur un portable,
+     sans faire apparaître de barre de défilement — il devenait inatteignable. */
+  flex: 1 1 auto; min-height: 150px; margin-top: 12px;
+}
+.ed-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ed-col-titre {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-faint); font-weight: 600; margin-bottom: 6px;
+}
+.ed-champ {
+  flex: 1 1 auto; min-height: 110px; width: 100%;
+  font-family: var(--mono); font-size: .92rem; line-height: 1.6;
+  resize: vertical; tab-size: 2;
+}
+
+/* --- Calque de coloration ----------------------------------------------------
+   Le champ écrit en transparent ; un <pre> posé derrière répète son texte en
+   couleurs. Les deux DOIVENT partager police, corps, interligne, marges,
+   bordure et règle de retour à la ligne — c'est cette règle commune qui les
+   superpose au pixel. `scrollbar-gutter: stable` sur les deux : sans lui, la
+   barre de défilement du champ rétrécirait sa largeur de texte seule, et les
+   lignes se replieraient à un autre endroit que dans le calque. */
+.ed-source { position: relative; flex: 1 1 auto; min-height: 84px; }
+.ed-calque, .ed-source .ed-champ {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; box-sizing: border-box;
+  font-family: var(--mono); font-size: .92rem; line-height: 1.6; tab-size: 2;
+  letter-spacing: normal; word-spacing: normal; text-indent: 0;
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; hyphens: none;
+  scrollbar-gutter: stable;
+}
+.ed-calque {
+  background: var(--bg); color: var(--text); overflow: hidden;
+  pointer-events: none; z-index: 0; user-select: none;
+}
+.ed-source .ed-champ {
+  background: transparent; color: transparent; caret-color: var(--text);
+  resize: none; min-height: 0; z-index: 1; overflow: auto;
+}
+.ed-source .ed-champ:focus { border-color: var(--accent); }
+.ed-source .ed-champ::selection { color: transparent; background: color-mix(in srgb, var(--accent) 32%, transparent); }
+
+/* Le calque est posé paragraphe par paragraphe, comme l'aperçu, pour n'avoir à
+   reprendre que celui où l'on écrit. `display: contents` fait disparaître ces
+   enveloppes de la mise en page : le texte coule et se coupe exactement comme
+   s'il n'y en avait qu'une, ce qui est la condition de sa superposition au
+   champ — et le test de fumée compare les deux hauteurs de défilement. */
+.ed-calque .cl-bloc { display: contents; }
+
+/* Couleurs. La formule entière porte un fond : c'est lui qui fait voir d'un
+   coup d'œil où le mode mathématique commence et — surtout — où il finit. */
+.ed-calque .cl-texte { color: var(--text); }
+.ed-calque .cl-balise { color: var(--accent); }
+.ed-calque .cl-faux {
+  color: var(--rose); text-decoration: underline wavy; text-decoration-color: var(--rose);
+}
+.ed-calque .cl-math, .ed-calque .cl-delim, .ed-calque .cl-cmd, .ed-calque .cl-op,
+.ed-calque .cl-p0, .ed-calque .cl-p1, .ed-calque .cl-p2 {
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+}
+.ed-calque .cl-math { color: var(--blue); }
+.ed-calque .cl-delim { color: var(--amber); font-weight: 700; }
+.ed-calque .cl-cmd { color: var(--violet); }
+.ed-calque .cl-op { color: var(--amber); }
+.ed-calque .cl-p0 { color: var(--amber); font-weight: 700; }
+.ed-calque .cl-p1 { color: var(--accent); font-weight: 700; }
+.ed-calque .cl-p2 { color: var(--rose); font-weight: 700; }
+.ed-calque .cl-err { color: #fff; background: var(--rose); border-radius: 2px; }
+/* Délimiteur sous le curseur et son partenaire : un cadre plutôt qu'un fond,
+   pour rester lisible par-dessus la couleur de profondeur. */
+.ed-calque .cl-paire { outline: 1px solid var(--text); outline-offset: -1px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.ed-calque .cl-suggere { text-decoration: underline dotted; text-decoration-color: var(--blue); text-underline-offset: 3px; }
+.ed-calque .cl-trouve { background: color-mix(in srgb, var(--amber) 38%, transparent); border-radius: 2px; }
+.ed-calque .cl-courante { background: color-mix(in srgb, var(--amber) 72%, transparent); outline: 1px solid var(--amber); }
+
+/* Sur fond clair, les teintes du thème sombre manquent de contraste. */
+html[data-theme="clair"] .ed-calque .cl-math { color: #1f5fb8; }
+html[data-theme="clair"] .ed-calque .cl-cmd { color: #6d3fd6; }
+html[data-theme="clair"] .ed-calque .cl-delim, html[data-theme="clair"] .ed-calque .cl-op,
+html[data-theme="clair"] .ed-calque .cl-p0 { color: #a85f00; }
+html[data-theme="clair"] .ed-calque .cl-balise, html[data-theme="clair"] .ed-calque .cl-p1 { color: #0a8a5c; }
+html[data-theme="clair"] .ed-calque .cl-p2 { color: #c8304d; }
+
+/* --- Mise en forme rapide et recherche --------------------------------------- */
+.ed-outils { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.ed-outils .btn { min-width: 30px; justify-content: center; }
+.mf-gras { font-weight: 800; }
+.mf-ital { font-style: italic; }
+.mf-soul { text-decoration: underline; }
+
+.rt-barre {
+  display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; padding: 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.rt-ligne { display: flex; gap: 6px; align-items: center; }
+.rt-motif { flex: 1 1 auto; min-width: 100px; padding: 4px 8px; font-size: .84rem; font-family: var(--mono); }
+.rt-compte {
+  font-size: .78rem; color: var(--text-faint); min-width: 60px; text-align: right;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.rt-compte.vide { color: var(--rose); }
+.rt-opt {
+  background: transparent; border: 1px solid var(--border); color: var(--text-faint);
+  border-radius: 6px; padding: 3px 6px; font-size: .74rem; font-family: var(--mono); cursor: pointer;
+}
+.rt-opt[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+/* --- Image → LaTeX ------------------------------------------------------------ */
+.rf-depot {
+  text-align: center; padding: 28px 16px; border: 2px dashed var(--border);
+  border-radius: var(--radius); color: var(--text-dim);
+}
+.rf-depot .big { font-size: 2rem; margin-bottom: 6px; }
+.rf-canvas { display: block; max-width: 100%; margin: 0 auto; cursor: crosshair; border-radius: var(--radius-sm); background: #fff; }
+.rf-etat { min-height: 1.3em; margin: 8px 0; }
+.rf-latex { width: 100%; font-family: var(--mono); font-size: .9rem; }
+.rf-apercu { margin-top: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; }
+
+/* Aperçu : un bloc [hide] se replie comme sur le site ; une formule jamais
+   refermée est montrée brute, barrée, plutôt que rendue. */
+.mr-hide { margin: .4em 0; padding: 6px 10px; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+.mr-hide summary { cursor: pointer; color: var(--violet); font-weight: 600; }
+.mr-ouvert { color: var(--rose); text-decoration: line-through; }
+/* L'aperçu de l'éditeur est posé paragraphe par paragraphe, pour n'avoir à
+   refaire que celui où l'on écrit. `display: contents` fait disparaître ces
+   enveloppes de la mise en page : le texte coule exactement comme lorsqu'il
+   n'y en avait qu'une, et le découpage ne se voit pas. */
+.mr-bloc-p { display: contents; }
+/* Formule en cours d'édition, suivie depuis le champ. */
+.mr-f { border-radius: 4px; transition: box-shadow .12s; }
+.mr-f.mr-bloc { display: block; }
+.mr-f.mr-courante { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ed-curseur {
+  font-size: .78rem; margin-top: 4px; font-family: var(--mono); color: var(--rose);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ed-apercu {
+  flex: 1 1 auto; min-height: 110px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px 14px; background: var(--panel); max-width: none;
+}
+.ed-choix { max-width: 210px; padding: 4px 8px; font-size: .82rem; }
+.ed-diagnostic { font-size: .78rem; margin-top: 6px; min-height: 1.3em; font-family: var(--mono); }
+.ed-diagnostic.ok { color: var(--text-faint); }
+.ed-diagnostic.ko { color: var(--amber); }
+
+/* Attente d'accord : la touche d'appel n'a aucun effet visible dans le texte,
+   il faut donc un retour pour savoir qu'elle a été prise. */
+.ed-attente {
+  margin-top: 6px; padding: 4px 10px; border-radius: 999px; align-self: flex-start;
+  font-size: .78rem; display: flex; align-items: center; gap: 7px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid var(--accent); color: var(--text);
+}
+.ed-attente[hidden] { display: none; }
+.ed-attente-puce { font-size: .95rem; }
+
+/* --- Réglage des accords ----------------------------------------------------- */
+
+.accords-appel { display: flex; align-items: center; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+.accords-appel select { width: auto; }
+.accords-grille {
+  display: grid; grid-template-columns: 46px 1.4fr 1fr 34px;
+  gap: 6px; align-items: center;
+  max-height: 320px; overflow-y: auto; padding-right: 4px;
+}
+.accords-entete {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-faint); font-weight: 600;
+}
+.accords-grille kbd { justify-self: center; }
+.accords-grille input, .accords-ajout input { padding: 5px 8px; font-size: .82rem; }
+/* Le « × » de chaque ligne reste discret : en rouge sur 23 lignes, la fenêtre
+   ne parlerait plus que de suppression. */
+.accords-retirer { color: var(--text-faint); padding: 3px 8px; }
+.accords-retirer:hover { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 45%, var(--border)); }
+.accords-ajout {
+  display: grid; grid-template-columns: 46px 1.4fr 1fr auto;
+  gap: 6px; align-items: center; margin-top: 10px;
+}
+input.mono { font-family: var(--mono); }
+
+/* --- Clavier de symboles ------------------------------------------------------
+   Les touches affichent le glyphe rendu, pas la commande : on cherche « ⩽ »
+   plutôt que de se rappeler `\leqslant`. Grille à colonnes de largeur fixe pour
+   que l'alignement ne bouge pas d'un onglet à l'autre. */
+
+/* `flex: 0 0 auto` : le clavier ne se comprime jamais. C'est un outil qu'on doit
+   pouvoir atteindre en permanence — c'est la zone d'édition au-dessus qui cède. */
+.clavier {
+  flex: 0 0 auto; margin-top: 14px;
+  border-top: 1px solid var(--border); padding-top: 12px;
+}
+.clavier-onglets { margin-bottom: 10px; }
+.clavier-entete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.clavier-entete .clavier-onglets { margin-bottom: 0; }
+.clavier-replier { margin-left: auto; }
+/* L'onglet « Grec » compte 29 touches : sans plafond il mangerait la moitié de
+   l'écran et ferait remonter le problème qu'on vient de corriger. */
+.clavier-touches {
+  display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  max-height: 26vh; overflow-y: auto;
+}
+.clavier.replie .clavier-touches { display: none; }
+.touche {
+  min-height: 38px; padding: 4px 6px; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--text);
+  font-size: 1.05rem; line-height: 1.1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.touche:hover { border-color: var(--accent); background: var(--panel-2); }
+.touche:active { transform: translateY(1px); }
+.touche.large { grid-column: span 2; font-size: .82rem; color: var(--text-dim); }
+
+@media (max-width: 1080px) {
+  .ed-wrap { grid-template-columns: 1fr; }
+  .ed-liste { display: none; }
+  .ed-split { grid-template-columns: 1fr; }
+}
+
+/* Touches affichées dans l'aide des raccourcis. */
+kbd {
+  font-family: var(--mono); font-size: .78rem;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-bottom-width: 2px; border-radius: 5px;
+  padding: 2px 7px; min-width: 62px; text-align: center; flex: none;
+  color: var(--text);
+}
+
+/* Repères Mathraining : le but est de travailler ici *et* d'avancer là-bas,
+   donc la correspondance doit se voir sans encombrer. */
+.mr-puce {
+  flex: none; font-size: .62rem; color: var(--violet); opacity: .35;
+  cursor: help; line-height: 1;
+}
+.mr-puce.propre { opacity: 1; }
+.tag.mr-tag {
+  background: color-mix(in srgb, var(--violet) 18%, transparent);
+  color: var(--violet); border-color: transparent; cursor: help;
+}
+
+/* Repère Mathraining. Le triangle reprend l'icône de l'onglet Mathraining ;
+   plein sur le nœud qui porte la correspondance, estompé sur ses descendants
+   qui en héritent. */
+.mr-tag {
+  background: color-mix(in srgb, var(--violet) 16%, transparent);
+  color: var(--violet); border-color: transparent; flex: none;
+}
+.mr-puce { color: var(--violet); font-size: .7rem; flex: none; opacity: .38; }
+.mr-puce.propre { opacity: 1; }
+.tnode-row:hover .mr-puce { opacity: .75; }
+.tnode-row:hover .mr-puce.propre { opacity: 1; }
+
+/* --- Banc d'essai -------------------------------------------------------------
+   Un verdict se lit d'un coup d'œil : la couleur porte l'information (vert =
+   vérifié, rose = contre-exemple trouvé, gris = rien de démontrable). Le gris
+   n'est pas un demi-échec, c'est l'aveu honnête que l'outil ne sait pas. */
+
+.banc { max-width: 900px; }
+.banc-champ {
+  width: 100%; min-height: 190px; margin-bottom: 12px;
+  font-family: var(--mono); font-size: .9rem; line-height: 1.7;
+  resize: vertical; tab-size: 2;
+}
+.banc-rapport { margin-top: 12px; }
+.banc-verdict {
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--panel); margin-bottom: 12px;
+}
+.banc-verdict.ok { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.banc-verdict.ok strong { color: var(--accent); }
+.banc-verdict.ko { border-color: color-mix(in srgb, var(--rose) 45%, var(--border)); }
+.banc-verdict.ko strong { color: var(--rose); }
+.banc-verdict.neutre strong { color: var(--text-dim); }
+.banc-detail { margin: 6px 0; font-size: .9rem; }
+.banc-detail code, .banc-verdict code {
+  font-family: var(--mono); background: var(--panel-2);
+  padding: 1px 6px; border-radius: 4px;
+}
+
+.banc-etapes { display: flex; flex-direction: column; gap: 3px; }
+.banc-etape {
+  display: grid; grid-template-columns: 18px 44px 1fr auto;
+  gap: 8px; align-items: baseline;
+  padding: 5px 8px; border-radius: 6px; font-size: .84rem;
+  border: 1px solid transparent;
+}
+.banc-etape .banc-membres {
+  font-family: var(--mono); overflow-x: auto; white-space: nowrap;
+}
+.banc-marque { text-align: center; font-weight: 700; }
+.banc-etape.ok .banc-marque { color: var(--accent); }
+.banc-etape.faux .banc-marque { color: var(--rose); }
+.banc-etape.ignore { color: var(--text-faint); }
+.banc-etape.ignore .banc-membres { color: var(--text-faint); }
+/* L'étape désignée : c'est la seule que l'on veut voir en entrant. */
+.banc-etape.vise {
+  background: color-mix(in srgb, var(--rose) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rose) 40%, var(--border));
+}
+
+.banc-formule {
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  gap: 8px; align-items: center; margin-bottom: 10px;
+}
+.banc-formule select { width: auto; }
+.banc-plage, .banc-suite {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.banc-plage input[type="number"], .banc-suite input[type="number"] { width: 90px; }
+.banc-plage input.mono { width: 46px; text-align: center; }
+.banc-suite input.mono { width: auto; min-width: 160px; flex: 1 1 160px; }
+.banc-case { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text-dim); }
+.banc-case input { width: auto; }
+
+/* --- Aperçu de ce qui est envoyé au classement -------------------------------
+   L'utilisateur doit pouvoir lire d'un coup ce qui quittera sa machine : deux
+   colonnes, libellé à gauche, valeur à droite, rien d'autre. */
+
+.envoi-apercu { display: flex; flex-direction: column; gap: 2px; }
+.envoi-ligne {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.envoi-ligne:last-child { border-bottom: none; }
+
+/* --- Arbres de savoir ---------------------------------------------------------
+   Chaque arbre est une carte : ce qu'il contient à gauche, ce que l'utilisateur
+   y a fait à droite. La distinction compte — l'un décrit le contenu reçu,
+   l'autre sa propre progression dessus. */
+
+.arbre-chiffres {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px; margin-top: 14px;
+}
+.arbre-mesure {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  background: var(--panel-2); border: 1px solid var(--border-soft);
+}
+.arbre-mesure .valeur { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.arbre-mesure .libelle { font-size: .72rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .04em; }
+
+.arbre-inventaire { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
+.arbre-liste { max-height: 240px; overflow-y: auto; margin-top: 6px; }
+.arbre-ligne {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; border-radius: 6px; font-size: .86rem;
+}
+.arbre-ligne:hover { background: var(--panel-2); }
+.arbre-ligne .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.arbre-blocs { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.arbre-bloc {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px; background: var(--panel-2);
+}
+.arbre-bloc .row { margin-bottom: 8px; }
+.arbre-bloc select { width: auto; }
+.arbre-bloc textarea { width: 100%; font-family: var(--mono); font-size: .85rem; }
+
+/* --- Parcours d'apprentissage -------------------------------------------------
+   Deux colonnes : l'intitulé du réglage, puis le champ. La grille garde les
+   trois lignes alignées quelle que soit la longueur des libellés. */
+.parcours-options {
+  display: grid; grid-template-columns: max-content 1fr;
+  gap: 10px 14px; align-items: center; margin-top: 14px; max-width: 620px;
+}
+.parcours-options select, .parcours-options input { width: 100%; }
+.parcours-avancement { display: flex; flex-direction: column; gap: 6px; }
+.parcours-etape .pill { cursor: default; }
+/* La liste des étapes peut faire 300 lignes : on la borne et on la fait défiler
+   à l'intérieur, sinon la fenêtre modale sort de l'écran. */
+.liste-etapes { max-height: 52vh; overflow-y: auto; }
+.liste-etapes .list-item { display: flex; align-items: center; gap: 12px; }
+.liste-etapes .list-item.actif { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* --- Mur ---------------------------------------------------------------------------
+   La toile porte une transformation CSS (décalage + zoom) : déplacer la vue ne
+   repeint aucune carte. Les cartes sont en position absolue dans la toile, les
+   liens dans un SVG posé dessous, dans le même repère. */
+.mur-barre {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg-soft);
+}
+.mur-barre .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.mur-barre .btn.on { color: var(--accent); border-color: var(--accent); }
+.mur {
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; cursor: grab;
+  background-color: var(--bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--text-faint) 35%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.mur.glisse { cursor: grabbing; }
+.mur.mode-relier { cursor: crosshair; }
+.mur.mode-relier .carte { cursor: crosshair; }
+.mur-toile { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.mur-liens { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.mur-lien { stroke: var(--text-faint); stroke-width: 2; }
+.mur-lien-libelle { pointer-events: all; cursor: pointer; }
+.mur-lien-libelle rect { fill: var(--panel); stroke: var(--border); }
+.mur-lien-libelle text { fill: var(--text-dim); font-size: 11px; font-family: var(--sans); }
+.mur-lien-libelle:hover rect { stroke: var(--accent); }
+.mur-etat { padding: 4px 12px; font-size: .78rem; border-top: 1px solid var(--border-soft); background: var(--bg-soft); }
+.mur-vide { position: absolute; left: 40px; top: 40px; width: 420px; text-align: center; color: var(--text-dim); pointer-events: none; }
+.mur-vide .big { font-size: 2.4rem; }
+.mur-choix { max-height: 50vh; overflow-y: auto; margin-top: 10px; }
+
+/* Quand le mur est affiché, la vue doit être une colonne : barre, mur, état. */
+.view.no-pad:has(> .mur) { display: flex; flex-direction: column; }
+
+.carte {
+  position: absolute; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25); overflow: hidden; cursor: default;
+}
+.carte.selectionnee { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 6px 18px rgba(0, 0, 0, .25); }
+.carte.origine { outline: 2px dashed var(--amber); }
+.carte-tete {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px; cursor: grab;
+  background: var(--panel-2); border-bottom: 1px solid var(--border-soft); flex: 0 0 auto;
+}
+.carte-tete:active { cursor: grabbing; }
+.carte-icone { color: var(--text-faint); width: 16px; text-align: center; flex: none; }
+.carte-titre {
+  flex: 1 1 auto; min-width: 0; background: transparent; border: none; color: var(--text);
+  font-weight: 600; font-size: .86rem; padding: 2px 4px; border-radius: 4px; cursor: text;
+}
+.carte-titre:focus { outline: none; background: var(--bg); }
+.carte-boutons { display: flex; gap: 2px; flex: none; opacity: .55; }
+.carte:hover .carte-boutons, .carte.selectionnee .carte-boutons { opacity: 1; }
+.carte-bouton {
+  background: transparent; border: none; color: var(--text-dim); cursor: pointer;
+  width: 22px; height: 22px; border-radius: 5px; font-size: .8rem; line-height: 1;
+}
+.carte-bouton:hover { background: var(--bg); color: var(--text); }
+.carte-corps { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 10px; font-size: .88rem; display: flex; flex-direction: column; }
+.carte-texte { flex: 1 1 auto; }
+.carte-texte .prose { max-width: none; }
+.carte-texte .prose p { margin-bottom: .5em; }
+.carte-edition { flex: 1 1 auto; width: 100%; min-height: 60px; resize: none; font-size: .86rem; }
+.carte-image { max-width: 100%; max-height: 100%; object-fit: contain; flex: 1 1 auto; min-height: 0; border-radius: 4px; background: #fff; }
+.carte-actions { margin-top: 6px; flex: none; }
+.carte-lien { display: block; color: inherit; text-decoration: none; }
+.carte-lien .title { font-weight: 600; color: var(--blue); }
+.carte-coin {
+  position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--border) 50%, var(--border) 60%, transparent 60%, transparent 75%, var(--border) 75%, var(--border) 85%, transparent 85%);
+}
+/* Teintes : un bandeau de couleur sur l'en-tête, pour classer d'un coup d'œil. */
+.carte.teinte-1 .carte-tete { box-shadow: inset 3px 0 0 var(--accent); }
+.carte.teinte-2 .carte-tete { box-shadow: inset 3px 0 0 var(--blue); }
+.carte.teinte-3 .carte-tete { box-shadow: inset 3px 0 0 var(--amber); }
+.carte.teinte-4 .carte-tete { box-shadow: inset 3px 0 0 var(--rose); }
+
+/* Visualisation : le canvas prend la place, la saisie des commandes en dessous. */
+.carte-visualisation .carte-corps { padding: 0; overflow: hidden; }
+.vis { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.vis-canvas { flex: 1 1 auto; min-height: 60px; width: 100%; display: block; cursor: move; }
+.vis-saisie { flex: 0 0 auto; border-top: 1px solid var(--border-soft); padding: 6px 8px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 4px; }
+.vis-outils { display: flex; gap: 4px; align-items: center; }
+.vis-mode { width: auto; padding: 3px 6px; font-size: .78rem; }
+.vis-commandes { width: 100%; font-size: .8rem; resize: vertical; min-height: 48px; }
+.vis-erreurs { font-size: .74rem; color: var(--amber); font-family: var(--mono); }
+
+/* --- Navigation secondaire (« Plus ») ------------------------------------------ */
+.nav-plus {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  background: transparent; border: none; color: var(--text-faint); cursor: pointer;
+  padding: 7px 10px; min-height: 35px; border-radius: var(--radius-sm);
+  font: inherit; font-size: .84rem; font-weight: 550; text-align: left;
+  margin-top: 8px;
+}
+.nav-plus:hover { background: var(--panel); color: var(--text); }
+.nav-plus .ic { width: 18px; height: 18px; display: grid; place-items: center; }
+.nav-plus .ic svg { transition: transform .14s ease; }
+.nav-plus[aria-expanded="true"] .ic svg { transform: rotate(90deg); }
+.nav-secondaire { display: flex; flex-direction: column; gap: 1px; }
+.nav-secondaire .nav-item { font-size: .86rem; }
+
+/* --- Révisions : paquets, cartes, étude --------------------------------------- */
+.card.paquet h3:hover { color: var(--accent); }
+.carte-ligne {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.carte-ligne:last-child { border-bottom: none; }
+.carte-ligne-corps .prose { max-width: none; }
+.carte-ligne-corps .prose p { margin: 0; }
+.carte-ligne-verso { margin-top: 4px; }
+.carte-ligne .carte-bouton { flex: none; }
+.etude-recto { font-size: 1.08rem; padding: 22px 24px; cursor: pointer; }
+.etude-recto .prose, .etude-verso .prose { max-width: none; }
+.etude-verso { margin-top: 10px; border-color: var(--accent); }
+.etude-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.etude-choix-bouton { justify-content: flex-start; text-align: left; white-space: normal; padding: 10px 12px; gap: 10px; align-items: flex-start; }
+.etude-choix-bouton .prose { max-width: none; }
+.etude-choix-bouton .prose p { margin: 0; }
+.etude-choix-bouton.bon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.etude-choix-bouton.faux { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 16%, transparent); }
+.etude-saisie { flex: 1 1 auto; font-size: 1rem; }
+.etude-retour { margin-top: 10px; }
+@media (max-width: 900px) { .etude-choix { grid-template-columns: 1fr; } }
+
+/* --- Encre : carte croquis ------------------------------------------------------
+   `touch-action: none` sur le mur et sur le canvas : sans lui, le navigateur
+   prend le doigt pour un défilement et le stylo pour un clic, avant même que
+   nos écouteurs de pointeur ne les voient. */
+.mur { touch-action: none; }
+.carte-croquis .carte-corps { padding: 0; overflow: hidden; }
+.encre { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.encre-canvas { flex: 1 1 auto; min-height: 60px; width: 100%; display: block; touch-action: none; cursor: crosshair; outline: none; background: var(--bg); }
+.encre-palette { display: flex; gap: 3px; align-items: center; padding: 4px 6px; border-bottom: 1px solid var(--border-soft); background: var(--bg-soft); flex: 0 0 auto; flex-wrap: wrap; }
+.encre-sep { width: 1px; height: 16px; background: var(--border); margin: 0 3px; }
+.encre-outil, .encre-couleur, .encre-epaisseur {
+  width: 26px; height: 26px; border-radius: 6px; border: 1px solid transparent; cursor: pointer;
+  background: transparent; color: var(--text-dim); display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; padding: 0;
+}
+.encre-outil:hover, .encre-epaisseur:hover { background: var(--panel); color: var(--text); }
+.encre-outil.on, .encre-epaisseur.on { border-color: var(--accent); color: var(--accent); }
+.encre-couleur { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; }
+.encre-couleur.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--bg); }
+.encre-epaisseur span { display: block; border-radius: 50%; background: currentColor; }
+
+/* --- Rendus rangés en dossiers --------------------------------------------------- */
+.ed-recherche { width: 100%; padding: 4px 8px; font-size: .82rem; margin-bottom: 8px; }
+.ed-dossier {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px; cursor: pointer;
+  font-size: .8rem; font-weight: 600; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: .04em; border-radius: var(--radius-sm);
+  margin-top: 6px;
+}
+.ed-dossier:hover { background: var(--panel); color: var(--text); }
+.ed-dossier.survol { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); }
+.ed-dossier-chevron { width: 10px; font-size: .7rem; }
+.ed-dossier .carte-bouton { opacity: 0; }
+.ed-dossier:hover .carte-bouton { opacity: .7; }
+.ed-dossier-vide { font-size: .76rem; padding: 4px 0 4px 18px; font-style: italic; }
+.ed-rendu { padding-left: 16px; }
+.ed-rendu .carte-bouton { opacity: 0; flex: none; }
+.ed-rendu:hover .carte-bouton { opacity: .7; }
+
+/* --- Entraînement TeScIA ------------------------------------------------------- */
+.tescia-exercice { margin-bottom: 16px; }
+.tescia-question { padding: 14px 0; border-top: 1px solid var(--border-soft); }
+.tescia-question:first-of-type { border-top: none; }
+.tescia-soustitre { font-size: .92rem; color: var(--text-dim); margin: 6px 0 10px; }
+.tescia-tete { align-items: flex-start; gap: 10px; }
+.tescia-tete .prose { max-width: none; }
+.tescia-tete .prose p:last-child { margin-bottom: 0; }
+.tescia-num {
+  flex: none; min-width: 42px; text-align: center; font-weight: 700; font-size: .8rem;
+  padding: 3px 7px; border-radius: 6px; background: var(--panel-2); color: var(--text-dim);
+}
+.tescia-num.juste { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.tescia-num.faux { background: color-mix(in srgb, var(--rose) 22%, transparent); color: var(--rose); }
+.tescia-num.blanc { background: var(--panel-2); }
+.tescia-num.redige { background: color-mix(in srgb, var(--violet) 22%, transparent); color: var(--violet); }
+.tescia-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 0 52px; }
+.tescia-choix-bouton {
+  display: flex; align-items: flex-start; gap: 8px; text-align: left; padding: 8px 10px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); cursor: pointer; font: inherit; font-size: .88rem;
+}
+.tescia-choix-bouton:hover { border-color: var(--text-faint); }
+.tescia-choix-bouton.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tescia-choix.corrige .tescia-choix-bouton { cursor: default; }
+.tescia-choix-bouton.bon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tescia-choix-bouton.faux { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 16%, transparent); }
+.tescia-choix-bouton .prose { max-width: none; }
+.tescia-choix-bouton .prose p { margin: 0; }
+.tescia-saisie, .tescia-redige { margin: 10px 0 0 52px; width: calc(100% - 52px); }
+.tescia-reponse { margin: 10px 0 0 52px; font-size: .88rem; }
+.tescia-rendu { white-space: pre-wrap; background: var(--bg); padding: 8px 10px; border-radius: var(--radius-sm); font-size: .84rem; margin: 4px 0 0; }
+.tescia-corrigee.faux { background: color-mix(in srgb, var(--rose) 5%, transparent); }
+.tescia-historique { display: flex; gap: 6px; align-items: flex-end; height: 90px; margin-top: 10px; }
+.tescia-barre { flex: 0 0 26px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.tescia-barre-remplie { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+@media (max-width: 1100px) { .tescia-choix { grid-template-columns: 1fr; } }
+
+/* --- Leçons : lisibilité et rigueur ---------------------------------------------
+   Deux registres typographiques. Les énoncés — définition, théorème, propriété —
+   sont numérotés, encadrés, sur fond propre : ce sont eux qu'on cite. Le
+   commentaire — exemple, remarque, piège — reste plus léger, dans le fil du
+   texte. Sans cette séparation, tout se vaut et rien ne ressort. */
+.lecon { font-size: 1rem; line-height: 1.68; }
+.lecon .prose { max-width: 72ch; }
+.lecon .prose p { margin-bottom: .75em; }
+.lecon .prose ul, .lecon .prose ol { margin-bottom: .75em; }
+.lecon .prose li { margin-bottom: .35em; }
+.lecon .katex-display { margin: 1em 0; }
+
+/* Le résumé ouvre la leçon : il doit se distinguer d'un bloc ordinaire. */
+.lecon-bref {
+  border-left: 3px solid var(--accent); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  padding: 14px 18px; margin-bottom: 18px;
+}
+.lecon-bref-tete {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 700; color: var(--accent); margin-bottom: 6px;
+}
+.lecon-bref .prose p:last-child { margin-bottom: 0; }
+.lecon-prerequis { font-size: .86rem; color: var(--text-dim); margin-bottom: 16px; }
+
+.lecon-plan { margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 8px 14px; }
+.lecon-plan > summary { cursor: pointer; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); font-weight: 600; }
+.lecon-plan-liste { margin: 8px 0 4px; padding-left: 20px; font-size: .9rem; }
+.lecon-plan-liste li { margin-bottom: 3px; }
+.lecon-plan-liste a { cursor: pointer; }
+
+/* Les énoncés : cadre complet, fond distinct, espace autour. */
+.lecon .callout { margin: 0 0 16px; padding: 14px 18px; }
+.lecon .callout.est-enonce {
+  border-width: 1px; border-left-width: 3px;
+  background: var(--panel-2);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+.lecon .callout.est-enonce .prose { max-width: 66ch; }
+.lecon .callout-head { margin-bottom: 8px; }
+.lecon .callout-type { font-size: .74rem; letter-spacing: .09em; font-weight: 700; }
+.lecon .callout-titre { font-size: 1rem; }
+/* Le commentaire s'efface un peu : ni cadre lourd, ni fond. */
+.lecon .callout.exemple, .lecon .callout.remarque, .lecon .callout.culture {
+  background: transparent; border-color: transparent; border-left-color: var(--border);
+  padding-top: 6px; padding-bottom: 6px;
+}
+.lecon .callout.piege { background: color-mix(in srgb, var(--rose) 6%, transparent); }
+.lecon-texte { max-width: 72ch; margin-bottom: 14px; }
+
+/* Hypothèses : ce qu'on oublie en premier, donc ce qu'on met en avant. */
+.lecon-hypotheses {
+  margin: 0 0 10px; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  border-left: 2px solid var(--blue);
+}
+.lecon-hypotheses-tete {
+  display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--blue); font-weight: 700; margin-bottom: 3px;
+}
+.lecon-hypotheses .prose p:last-child { margin-bottom: 0; }
+
+.lecon-etapes { counter-reset: etape; list-style: none; padding-left: 0; margin: 10px 0 0; }
+.lecon-etapes > li {
+  counter-increment: etape; position: relative; padding-left: 32px; margin-bottom: 8px;
+}
+.lecon-etapes > li::before {
+  content: counter(etape); position: absolute; left: 0; top: 1px;
+  width: 22px; height: 22px; border-radius: 50%; font-size: .76rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber);
+}
+.lecon-preuve { margin-bottom: 16px; }
+.lecon-cqfd { text-align: right; font-size: 1.1rem; color: var(--text-faint); margin-top: 6px; }
+/* En lecture plein écran, la colonne est large : on laisse la leçon respirer,
+   mais on borne la ligne de texte — au-delà de ~75 caractères l'œil décroche. */
+.pe-colonne .lecon { font-size: 1.04rem; }
+.pe-colonne .lecon .prose { max-width: 75ch; }
+.pe-colonne .lecon .callout.est-enonce .prose { max-width: 70ch; }
+
+/* --- Atelier Python ------------------------------------------------------- */
+
+/* Deux colonnes égales : le code à gauche, ce qu'il produit à droite. Sous
+   1100 px la colonne de droite passe dessous plutôt que de se rétrécir. */
+.py-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .py-grille { grid-template-columns: 1fr; } }
+
+.py-code {
+  width: 100%; min-height: 340px; resize: vertical;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--bord); border-radius: var(--radius-sm);
+  padding: 10px 12px; line-height: 1.55; tab-size: 4;
+}
+.py-sortie {
+  min-height: 200px; max-height: 420px; overflow: auto;
+  background: var(--panel-2); border: 1px solid var(--bord);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+}
+.py-ligne.err { color: var(--rouge, #f87171); }
+.py-ligne.faint { color: var(--muted); }
+.py-figures { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.py-figure { max-width: 100%; border-radius: var(--radius-sm); background: #fff; }
+.py-apercu {
+  background: var(--panel-2); border: 1px solid var(--bord);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  white-space: pre; overflow: auto; max-height: 420px; line-height: 1.55;
+}
+.py-grapheur { height: 460px; border: 1px solid var(--bord); border-radius: var(--radius-sm); overflow: hidden; }
+
+/* --- Éditeur d'algorithme ------------------------------------------------- */
+
+.algo-liste { display: flex; flex-direction: column; gap: 6px; }
+.algo-bloc {
+  background: var(--panel-2); border: 1px solid var(--bord);
+  border-left: 3px solid var(--violet); border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+/* Chaque famille de bloc a sa couleur de tranche : on repère la structure
+   d'un coup d'œil, sans lire. */
+.algo-affectation { border-left-color: #34d399; }
+.algo-afficher { border-left-color: #60a5fa; }
+.algo-si { border-left-color: #f59e0b; }
+.algo-tantque, .algo-pour { border-left-color: #c084fc; }
+.algo-commentaire { border-left-color: var(--muted); opacity: .85; }
+
+.algo-enfants { margin: 6px 0 2px 18px; padding-left: 10px; border-left: 2px dashed var(--bord); }
+.algo-branche { margin: 4px 0; }
+.algo-mot { color: var(--muted); font-size: .9em; white-space: nowrap; }
+.algo-fleche { color: var(--violet); font-weight: 700; }
+.algo-champ {
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--bord); border-radius: 4px;
+  padding: 3px 6px; min-width: 60px;
+}
+.algo-outils { display: flex; gap: 2px; flex: 0 0 auto; }
+
+/* --- Icônes ------------------------------------------------------------------ */
+.icone { display: block; flex: none; }
+
+/* --- Ce qui n'existe que sur l'ordinateur --------------------------------------
+   La version web retire l'arbre, les cours et ce qui dépend de fichiers. Les
+   liens qui y mènent, depuis un écran commun, portent cette classe. */
+html[data-plateforme="web"] .bureau-seul { display: none !important; }
+html:not([data-plateforme="web"]) .web-seul { display: none !important; }
+
+/* --- Écrans étroits ----------------------------------------------------------
+   Sous 820 px — un téléphone, une fenêtre réduite —, la barre latérale devient
+   un tiroir et une barre du bas porte les quatre destinations du quotidien :
+   c'est la zone que le pouce atteint, la barre du haut ne l'est pas. */
+.menu-mobile, .barre-mobile, .voile { display: none; }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: min(292px, 86vw); z-index: 60;
+    transform: translateX(-104%); transition: transform .2s ease;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  body.tiroir-ouvert .sidebar { transform: none; box-shadow: var(--shadow); }
+  .voile { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(4, 6, 10, .6); }
+  .menu-mobile { display: inline-flex; }
+  .topbar { padding: 8px 12px; gap: 8px; padding-top: calc(8px + env(safe-area-inset-top)); }
+  .crumbs { display: none; }
+  .topbar-actions { flex: 1; min-width: 0; }
+  .search, .search:focus { flex: 1; width: auto; max-width: none; min-width: 0; }
+  .btn-espace { display: none; }
+  .view { padding: 16px 14px 28px; }
+  .barre-mobile {
+    display: grid; grid-template-columns: repeat(5, 1fr); flex: none;
+    background: var(--bg-soft); border-top: 1px solid var(--border-soft);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bm-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 2px 7px; font-size: .68rem; font-weight: 550; color: var(--text-faint);
+    background: none; border: 0; font-family: inherit; cursor: pointer; text-decoration: none;
+  }
+  .bm-item:hover { text-decoration: none; }
+  .bm-item.active { color: var(--accent); }
+
+  /* Les cibles tactiles : 40 px au moins pour ce qu'on touche souvent. */
+  .btn { min-height: 40px; }
+  .btn-small { min-height: 34px; padding: 0 11px; font-size: .82rem; }
+  .btn-icone { width: 40px; }
+  .nav-item, .nav-plus { min-height: 42px; }
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+  input[type="date"], input[type="search"], input[type="url"], input[type="time"], select { min-height: 40px; font-size: 16px; }
+  /* 16 px : en dessous, Safari zoome sur le champ dès qu'on y touche. */
+  textarea { font-size: 16px; }
+
+  h1 { font-size: 1.35rem; }
+  .card { padding: 15px 15px; }
+  .modal-root { padding: 10px; align-items: end; }
+  .modal { width: 100%; max-height: 90dvh; border-radius: 18px 18px 12px 12px; padding: 18px 16px; }
+  .toasts { left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .toast { max-width: none; }
+  .bar-row { grid-template-columns: 96px 1fr 44px; }
+}
+
+/* --- Impression (version web) ---------------------------------------------------
+   Le navigateur n'a pas de `printToPDF` : le pont pose le document dans
+   `#impression` et imprime la page, dont tout le reste est alors masqué. */
+#impression { display: none; }
+@media print {
+  @page { margin: 18mm 16mm; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > *:not(#impression) { display: none !important; }
+  #impression { display: block; font: 11.5pt/1.65 Georgia, "Times New Roman", serif; color: #111; }
+  #impression h1.titre { font-size: 15pt; margin: 0 0 14pt; border-bottom: 1px solid #bbb; padding-bottom: 6pt; }
+  #impression .katex-display { break-inside: avoid; margin: 10pt 0; }
+  #impression .mr-a, #impression .mr-rep, #impression .mr-num { display: none !important; }
+  #impression .mr-bloc-p { display: contents; }
+  #impression img { max-width: 100%; }
+  #impression table { border-collapse: collapse; }
+  #impression td, #impression th { border: 1px solid #bbb; padding: 3pt 6pt; }
+}
+
+/* --- Carnet ------------------------------------------------------------------
+   Un éditeur de texte brut : la zone de saisie prend toute la place, les
+   onglets et la barre d'état se font oublier. La marge des numéros et le champ
+   partagent police, interligne et marge haute — c'est ce qui les aligne. */
+.cn-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cn-onglets {
+  display: flex; align-items: flex-end; gap: 2px; padding: 8px 10px 0; flex: none;
+  background: var(--bg-soft); border-bottom: 1px solid var(--border-soft);
+  overflow-x: auto; scrollbar-width: none;
+}
+.cn-onglets::-webkit-scrollbar { display: none; }
+.cn-onglets .spacer { min-width: 10px; }
+.cn-onglet {
+  display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; height: 34px;
+  min-width: 96px; max-width: 210px; flex: none; border-radius: 9px 9px 0 0;
+  color: var(--text-faint); font-size: .84rem; cursor: pointer; user-select: none;
+}
+.cn-onglet:hover { background: var(--panel); color: var(--text-dim); }
+.cn-onglet.actif { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); }
+.cn-onglet-titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-fermer, .cn-action {
+  display: grid; place-items: center; flex: none; padding: 0; cursor: pointer;
+  background: none; border: 0; color: var(--text-faint); border-radius: 6px;
+}
+.cn-fermer { width: 20px; height: 20px; opacity: 0; }
+.cn-onglet:hover .cn-fermer, .cn-onglet.actif .cn-fermer { opacity: 1; }
+.cn-fermer:hover { background: var(--panel-3); color: var(--text); }
+.cn-action { width: 32px; height: 32px; margin-bottom: 2px; }
+.cn-action:hover { background: var(--panel-2); color: var(--text); }
+.cn-exporter .icone { transform: none; }
+.cn-wrap .rt-barre { margin: 8px 12px 0; }
+.cn-corps { flex: 1 1 auto; min-height: 0; display: flex; background: var(--bg); --cn-taille: 14px; }
+.cn-marge {
+  margin: 0; padding: 12px 10px 60px 14px; min-width: 54px; flex: none; overflow: hidden;
+  text-align: right; color: var(--text-faint); opacity: .65; user-select: none;
+  font: var(--cn-taille)/1.6 var(--mono); border-right: 1px solid var(--border-soft);
+}
+.cn-corps .cn-champ {
+  flex: 1 1 auto; min-width: 0; min-height: 0; width: auto; resize: none;
+  border: 0; border-radius: 0; background: transparent; color: var(--text);
+  padding: 12px 16px; font: var(--cn-taille)/1.6 var(--mono);
+  white-space: pre; overflow: auto; tab-size: 4;
+}
+.cn-corps .cn-champ:hover, .cn-corps .cn-champ:focus { border: 0; box-shadow: none; }
+.cn-retour .cn-champ { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cn-retour .cn-marge { display: none; }
+.cn-etat {
+  display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; flex: none;
+  padding: 4px 12px; font: .74rem var(--mono); color: var(--text-faint);
+  background: var(--bg-soft); border-top: 1px solid var(--border-soft);
+}
+.cn-bascule {
+  background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+  padding: 3px 7px; border-radius: 5px;
+}
+.cn-bascule:hover { background: var(--panel-2); color: var(--text); }
+.cn-bascule[aria-pressed="true"] { color: var(--accent); }
+
+/* La fenêtre détachée ne montre que le carnet. */
+body.fenetre-carnet .app { grid-template-columns: 1fr; }
+body.fenetre-carnet .sidebar, body.fenetre-carnet .topbar,
+body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
+
+@media (max-width: 820px) {
+  /* 16 px au moins : en dessous, Safari zoome sur le champ dès qu'on y touche. */
+  .cn-corps .cn-champ { font-size: max(16px, var(--cn-taille)); padding: 12px 14px; }
+  .cn-comptes { display: none; }
+  .cn-onglet { height: 38px; }
+  .cn-action { width: 38px; height: 36px; }
+  .cn-fermer { width: 26px; height: 26px; opacity: 1; }
+}
+
+/* --- Documents -----------------------------------------------------------------
+   Une feuille posée sur un fond plus sombre, comme dans un traitement de texte :
+   c'est elle qu'on regarde, la liste et la barre d'outils se tiennent à l'écart. */
+.doc-wrap { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100%; min-height: 0; }
+.doc-wrap.doc-vide { display: block; padding: 20px; overflow-y: auto; }
+.doc-liste {
+  border-right: 1px solid var(--border-soft); padding: 14px 12px; overflow-y: auto; min-height: 0;
+  background: var(--bg-soft);
+}
+.doc-liste .list-item { background: transparent; cursor: pointer; padding: 8px 10px; margin-bottom: 2px; }
+.doc-liste .list-item:hover { background: var(--panel); }
+.doc-liste .list-item.actif { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.doc-liste .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-centre { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.doc-entete { display: flex; align-items: center; gap: 8px; padding: 10px 14px 0; flex: none; }
+.doc-entete .doc-titre {
+  flex: 1 1 auto; min-width: 0; background: transparent; border-color: transparent;
+  font-size: 1.15rem; font-weight: 650; padding-left: 6px;
+}
+.doc-entete .doc-titre:hover { border-color: var(--border); }
+/* La liste déroulante et le « + » ne servent que lorsque la colonne des
+   documents est escamotée. */
+.doc-choix, .doc-nouveau { display: none; }
+.doc-barre {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px; flex: none;
+  padding: 8px 14px; border-bottom: 1px solid var(--border-soft);
+}
+.doc-barre .doc-style { width: auto; min-height: 32px; padding: 3px 8px; font-size: .84rem; }
+.doc-outil {
+  min-width: 32px; height: 32px; padding: 0 9px; border: 0; border-radius: 7px; cursor: pointer;
+  background: transparent; color: var(--text-dim); font: inherit; font-size: .84rem; white-space: nowrap;
+}
+.doc-outil:hover { background: var(--panel-2); color: var(--text); }
+.doc-outil[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.doc-outil-fort { color: var(--text); font-weight: 600; }
+.doc-sep { width: 1px; height: 20px; background: var(--border); margin: 0 5px; flex: none; }
+.doc-outils-tableau { display: inline-flex; align-items: center; gap: 3px; }
+.doc-defile { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 20px 80px; background: var(--bg-soft); }
+.doc-page {
+  max-width: 820px; min-height: 100%; margin: 0 auto; padding: 56px 68px 80px;
+  background: var(--panel); border: 1px solid var(--border-soft); border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .22);
+  font-size: 1.02rem; line-height: 1.72; outline: none; overflow-wrap: anywhere;
+}
+.doc-page:focus-visible { outline: none; }
+.doc-page > :first-child { margin-top: 0; }
+.doc-page h1 { font-size: 1.7rem; margin: 1.1em 0 .5em; }
+.doc-page h2 { font-size: 1.32rem; margin: 1.1em 0 .45em; }
+.doc-page h3 { font-size: 1.08rem; margin: 1em 0 .4em; }
+.doc-page p { margin: 0 0 .7em; }
+.doc-page ul, .doc-page ol { padding-left: 1.5em; margin: 0 0 .8em; }
+.doc-page blockquote {
+  margin: .8em 0; padding: .2em 0 .2em 14px; border-left: 3px solid var(--border); color: var(--text-dim);
+}
+.doc-page pre {
+  background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px;
+  font: .88rem/1.55 var(--mono); white-space: pre-wrap;
+}
+.doc-page img { max-width: 100%; height: auto; border-radius: 4px; }
+.doc-page hr { border: 0; border-top: 1px solid var(--border); margin: 1.4em 0; }
+.doc-page table { border-collapse: collapse; margin: .8em 0; width: 100%; }
+.doc-page td, .doc-page th { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; min-width: 40px; }
+.doc-page th { background: var(--panel-2); font-weight: 600; }
+.doc-formule { cursor: pointer; border-radius: 4px; padding: 0 2px; transition: background-color .12s ease; }
+.doc-formule:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.doc-formule[data-bloc] { display: block; text-align: center; margin: .7em 0; padding: 4px 2px; }
+.doc-formule-apercu {
+  min-height: 54px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg);
+  display: grid; place-items: center; overflow-x: auto;
+}
+.doc-etat {
+  flex: none; padding: 4px 14px; font: .74rem var(--mono); color: var(--text-faint);
+  border-top: 1px solid var(--border-soft); background: var(--bg-soft);
+}
+
+@media (max-width: 900px) {
+  .doc-wrap { grid-template-columns: minmax(0, 1fr); }
+  .doc-liste { display: none; }
+  .doc-choix { display: block; width: auto; max-width: 38vw; flex: none; }
+  .doc-nouveau { display: inline-flex; }
+  .doc-entete { flex-wrap: wrap; }
+  .doc-entete .doc-titre { flex-basis: 100%; order: 5; }
+  /* La barre d'outils défile de côté plutôt que de s'empiler sur quatre rangs. */
+  .doc-barre { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 10px; }
+  .doc-barre::-webkit-scrollbar { display: none; }
+  .doc-outil { height: 38px; min-width: 38px; flex: none; }
+  .doc-barre .doc-style { min-height: 38px; flex: none; font-size: 16px; }
+  .doc-defile { padding: 0; }
+  .doc-page { padding: 22px 18px 90px; border: 0; border-radius: 0; box-shadow: none; font-size: 1.04rem; }
+}
+
+/* --- Listes ------------------------------------------------------------------
+   Un tableau à deux colonnes où l'on tape à la suite. Les cellules sont des
+   champs sans cadre : c'est la ligne entière qui porte le trait, comme sur une
+   feuille. */
+.ls-ecran { max-width: 980px; margin: 0 auto; }
+.ls-recherche { margin-bottom: 14px; max-width: 360px; }
+.ls-carte { cursor: pointer; transition: border-color .12s ease, transform .12s ease; }
+.ls-carte:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.ls-carte h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ls-tete { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ls-tete .ls-nom {
+  flex: 1; min-width: 0; font-size: 1.5rem; font-weight: 650; letter-spacing: -.02em;
+  background: transparent; border-color: transparent; padding: 4px 8px;
+}
+.ls-tete .ls-nom:hover, .ls-ecran input.ls-description:hover { border-color: var(--border); }
+/* Deux classes : il faut passer devant la règle générale des champs. */
+.ls-ecran input.ls-description { background: transparent; border-color: transparent; color: var(--text-dim); margin: 0 0 14px 41px; width: calc(100% - 41px); }
+.ls-etude { margin-bottom: 16px; }
+.ls-tableau { background: var(--panel); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; }
+.ls-entete, .ls-ligne { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.25fr) 40px; align-items: start; }
+.ls-entete {
+  padding: 9px 0; font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--text-faint); border-bottom: 1px solid var(--border-soft); background: var(--bg-soft);
+}
+.ls-entete span { padding: 0 10px; }
+.ls-ligne { border-bottom: 1px solid var(--border-soft); }
+.ls-ligne:last-child { border-bottom: 0; }
+.ls-ligne:focus-within { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.ls-rang { padding: 11px 0 0; text-align: center; font: .76rem var(--mono); color: var(--text-faint); }
+.ls-cellule { padding: 3px 2px; min-width: 0; border-left: 1px solid var(--border-soft); }
+.ls-cellule .prose { padding: 7px 10px; max-width: none; }
+.ls-cellule .prose p { margin: 0; }
+.ls-ligne .ls-champ {
+  display: block; width: 100%; min-height: 36px; resize: none; overflow: hidden;
+  background: transparent; border: 0; border-radius: 6px; padding: 7px 10px;
+  font: inherit; line-height: 1.5; color: var(--text);
+}
+.ls-ligne .ls-champ:hover, .ls-ligne .ls-champ:focus { border: 0; box-shadow: none; }
+.ls-ligne .ls-champ:focus { background: var(--bg); }
+.ls-nouvelle .ls-rang { color: var(--accent); font-weight: 700; }
+.ls-retirer { margin: 6px auto 0; opacity: 0; }
+.ls-ligne:hover .ls-retirer, .ls-ligne:focus-within .ls-retirer { opacity: .7; }
+.ls-nouvelle .ls-retirer { visibility: hidden; }
+.ls-avancee .tag { margin: 9px 4px 0 0; justify-self: end; grid-column: 3 / 5; grid-row: 1; align-self: start; }
+.ls-apercu { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; }
+.ls-apercu-ligne { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; padding: 3px 0; font-size: .88rem; }
+.ls-apercu-ligne span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-ignorees { margin-top: 6px; color: var(--amber); }
+
+@media (max-width: 820px) {
+  /* Sur téléphone, les deux cellules s'empilent : une carte par bloc. */
+  .ls-entete { display: none; }
+  .ls-ligne { grid-template-columns: 30px minmax(0, 1fr) 36px; padding: 4px 0; }
+  .ls-ligne .ls-cellule { grid-column: 2; border-left: 0; }
+  .ls-ligne .ls-cellule + .ls-cellule { border-top: 1px dashed var(--border-soft); }
+  .ls-ligne .ls-champ { font-size: 16px; }
+  .ls-rang { grid-row: 1 / span 2; }
+  .ls-retirer { grid-column: 3; grid-row: 1 / span 2; opacity: .7; }
+  .ls-ecran input.ls-description { margin-left: 0; width: 100%; }
+  .ls-tete .ls-nom { font-size: 1.25rem; }
+  .ls-etude .btn { flex: 1 1 40%; justify-content: center; }
+}
+
+/* --- Synchronisation ------------------------------------------------------------ */
+#btn-synchro.eteint { opacity: .45; }
+#btn-synchro.alerte { color: var(--amber); }
+#btn-synchro.tourne .icone { animation: tourner 1s linear infinite; }
+@keyframes tourner { to { transform: rotate(360deg); } }
+.synchro-etapes { padding-left: 1.3em; margin: 6px 0 10px; }
+.synchro-etapes li { margin-bottom: .45em; }
+
+/* --- Tableau de bord : cartes de travail ---------------------------------------- */
+.travail-titre { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.travail-titre .icone { color: var(--accent); }
+.travail-lignes { display: flex; flex-direction: column; }
+.travail-ligne {
+  display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; margin: 0 -8px;
+  border-radius: 7px; cursor: pointer; font-size: .9rem;
+}
+.travail-ligne:hover { background: var(--panel-2); }
+.travail-ligne .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.travail { display: flex; flex-direction: column; }
+.card.travail > .row:last-child { margin-top: auto !important; padding-top: 12px; }
+
+/* --- Écrans étroits : retouches par écran -------------------------------------- */
+@media (max-width: 820px) {
+  /* Un exercice : le titre sur sa ligne, les étiquettes dessous. */
+  .exercise-head { flex-wrap: wrap; gap: 6px 8px; }
+  .exercise-head .ex-title { flex: 1 1 100%; order: -1; }
+  /* Un tableau plus large que l'écran défile dans sa carte, pas la page entière. */
+  .card:has(> table.data), .card:has(> .scroll-x) { overflow-x: auto; }
+  .mur-vide { left: 16px; right: 16px; width: auto; top: 24px; }
+  .ed-centre { padding: 10px 12px; }
+  .quiz-stem { font-size: 1rem; }
+  .etude-recto { padding: 18px 16px; }
+  .stat .value { font-size: 1.5rem; }
+  .row > .btn { flex-shrink: 1; white-space: normal; text-align: left; }
+}
+
+/* --- Chronomètre de séance, en une rangée ---------------------------------------
+   Empilé sur trois lignes, il prenait la place de trois entrées de navigation —
+   de quoi couper la liste sur une fenêtre de hauteur ordinaire. */
+.timer-widget {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+  text-align: left; padding: 9px 10px 9px 12px;
+}
+.timer-display { grid-column: 1; grid-row: 1; font-size: 1.2rem; line-height: 1.2; }
+.timer-label { grid-column: 1; grid-row: 2; margin-bottom: 0; }
+.timer-actions { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; gap: 4px; }
+.timer-actions .btn { min-height: 26px; padding: 0 10px; }
