@@ -12,12 +12,14 @@
 // passe toujours par `document-html.js`, qui n'admet qu'un jeu de balises
 // restreint — voir ce fichier pour le pourquoi.
 
-import { el, clear, toast, modal, confirmDialog, formatDate, uid, renderTeX } from '../ui.js';
+import { el, clear, toast, modal, confirmDialog, formatDate, uid } from '../ui.js';
 import { S, save, api } from '../state.js';
 import { icone } from '../icones.js';
 import {
   nettoyer, serialiser, hydrater, htmlFormule, htmlTableau, texteDe, reduireImage,
+  formuleTapee, htmlDepuisTexte,
 } from '../components/document-html.js';
+import { editerFormule } from '../components/formule-edition.js';
 
 const STYLES = [
   ['p', 'Paragraphe'], ['h1', 'Titre 1'], ['h2', 'Titre 2'], ['h3', 'Titre 3'],
@@ -142,10 +144,16 @@ export default function documents({ host, param, setCrumbs }) {
     // rétablit avant chaque commande.
     let plage = null;
     const dansLaPage = (noeud) => !!noeud && page.contains(noeud);
+    // Ce qu'on tape dans une formule en cours d'édition vit dans son propre
+    // champ : ce n'est pas une sélection de la page, on ne la retient pas.
+    const dansUneFormule = (noeud) => {
+      const element = noeud && (noeud.nodeType === 1 ? noeud : noeud.parentElement);
+      return !!element?.closest?.('.doc-edition');
+    };
     const surSelection = () => {
       if (!page.isConnected) { document.removeEventListener('selectionchange', surSelection); return; }
       const s = window.getSelection();
-      if (s.rangeCount && dansLaPage(s.anchorNode)) {
+      if (s.rangeCount && dansLaPage(s.anchorNode) && !dansUneFormule(s.anchorNode)) {
         plage = s.getRangeAt(0).cloneRange();
         majBarre();
       }
@@ -158,68 +166,147 @@ export default function documents({ host, param, setCrumbs }) {
       s.removeAllRanges();
       s.addRange(plage);
     };
+    // --- Formules : écrire en LaTeX dans la page ---------------------------------------
+    //
+    // Taper `$` ouvre une formule à l'endroit du curseur, avec les outils de
+    // l'éditeur LaTeX (voir `formule-edition.js`) ; le `$` suivant la referme.
+    // Cliquer sur une formule la rouvre. Une seule formule s'édite à la fois.
+    const dock = el('div', { class: 'doc-dock' });
+    // Toucher au clavier de symboles ne doit pas faire perdre le focus au champ
+    // de la formule : sinon le premier clic la refermerait.
+    dock.addEventListener('mousedown', (e) => e.preventDefault(), true);
+    let edition = null;
+
+    const ouvrirFormule = (span) => {
+      if (edition?.span === span) return;
+      edition?.fin(null);
+      edition = editerFormule(span, {
+        dock,
+        onChange: apresEdition,
+        onFin: () => { edition = null; majBarre(); },
+      });
+    };
+    // Une commande de la barre d'outils s'applique à la page : la formule en
+    // cours est d'abord refermée, sinon elle viserait son champ de saisie.
+    const refermerFormule = () => edition?.fin(null);
+
+    // Insère du HTML à la place de la sélection de la page, et rend la dernière
+    // formule insérée.
+    //
+    // `insertHTML` découpe proprement les paragraphes et nourrit le Ctrl+Z, mais
+    // il malmène nos formules : un `span` non modifiable est sorti de son
+    // paragraphe, un `span` ordinaire perd sa classe (mesuré dans Chromium). Les
+    // formules passent donc sous forme de **marques de texte**, que le navigateur
+    // insère sans broncher, puis on remplace chaque marque par la vraie formule.
+    const MARQUE = '⁣';
+    function insererAvecFormules(html) {
+      const formules = [];
+      const avecMarques = html.replace(/<span class="doc-formule"[^>]*><\/span>/g, (f) => {
+        formules.push(f);
+        return `${MARQUE}F${formules.length - 1}${MARQUE}`;
+      });
+      document.execCommand('insertHTML', false, avecMarques);
+      if (!formules.length) return null;
+      const marquees = [];
+      const marcheur = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+      while (marcheur.nextNode()) if (marcheur.currentNode.data.includes(MARQUE)) marquees.push(marcheur.currentNode);
+      const motif = new RegExp(`${MARQUE}F(\\d+)${MARQUE}`);
+      let derniere = null;
+      for (const noeud of marquees) {
+        const morceaux = noeud.data.split(motif);
+        const fragment = document.createDocumentFragment();
+        morceaux.forEach((m, i) => {
+          if (i % 2 === 0) { if (m) fragment.append(m); return; }
+          const gabarit = document.createElement('template');
+          gabarit.innerHTML = formules[Number(m)];
+          derniere = gabarit.content.firstChild;
+          fragment.append(derniere);
+        });
+        noeud.replaceWith(fragment);
+      }
+      hydrater(page);
+      return derniere;
+    }
+
+    // Pose le curseur juste après une formule qu'on vient d'insérer.
+    const curseurApres = (noeud) => {
+      if (!noeud?.isConnected) return;
+      const r = document.createRange();
+      r.setStartAfter(noeud);
+      r.collapse(true);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    };
+
+    /** Insère une formule vide (ou faite de la sélection) et l'ouvre. */
+    function nouvelleFormule() {
+      refermerFormule();
+      const choisi = plage && !plage.collapsed ? plage.toString().trim() : '';
+      retablir();
+      const span = insererAvecFormules(htmlFormule(choisi));
+      if (span) ouvrirFormule(span);
+    }
+
     const commande = (nom, valeur = null) => {
+      refermerFormule();
       retablir();
       document.execCommand(nom, false, valeur);
       apresEdition();
       majBarre();
     };
     const inserer = (html) => {
+      refermerFormule();
       retablir();
-      document.execCommand('insertHTML', false, html);
-      hydrater(page);
+      const derniere = insererAvecFormules(html);
+      if (derniere) curseurApres(derniere.nextSibling || derniere);
       apresEdition();
     };
 
-    // --- Formules -----------------------------------------------------------------------------
-
-    function saisirFormule(existante = null) {
-      const source = el('textarea', {
-        class: 'mono', spellcheck: 'false', placeholder: '\\frac{a}{b}, \\sqrt{x}, \\sum_{k=0}^{n} k…',
-        style: { minHeight: '90px' },
-      });
-      source.value = existante ? existante.dataset.tex || '' : '';
-      const bloc = el('input', { type: 'checkbox' });
-      bloc.checked = existante ? existante.hasAttribute('data-bloc') : false;
-      const apercu = el('div', { class: 'doc-formule-apercu' });
-      const rendre = () => { apercu.innerHTML = source.value.trim() ? renderTeX(source.value, bloc.checked) : ''; };
-      source.addEventListener('input', rendre);
-      bloc.addEventListener('change', rendre);
-      rendre();
-      const valider = () => {
-        const tex = source.value.trim();
-        if (!tex) return;
-        if (existante) {
-          existante.dataset.tex = tex;
-          existante.toggleAttribute('data-bloc', bloc.checked);
-          hydrater(page);
-          apresEdition();
-        } else {
-          // L'espace insécable qui suit donne au curseur un endroit où se
-          // poser après la formule, qui n'est pas elle-même modifiable.
-          inserer(`${htmlFormule(tex, bloc.checked)}&nbsp;`);
-        }
-      };
-      modal(existante ? 'Modifier la formule' : 'Insérer une formule', el('div', {},
-        el('label', { class: 'field' }, el('span', {}, 'LaTeX'), source),
-        el('label', { class: 'row', style: { marginBottom: '10px' } }, bloc, el('span', {}, 'Centrée sur sa propre ligne')),
-        apercu), {
-        actions: [
-          existante ? {
-            label: 'Retirer', class: 'btn-danger',
-            onClick: () => { existante.remove(); apresEdition(); },
-          } : null,
-          { label: 'Annuler' },
-          { label: existante ? 'Modifier' : 'Insérer', class: 'btn-primary', onClick: valider },
-        ].filter(Boolean),
-        onClose: () => page.focus(),
-      });
-      setTimeout(() => source.focus(), 40);
-    }
-
     page.addEventListener('click', (e) => {
       const formule = e.target.closest?.('.doc-formule');
-      if (formule && page.contains(formule)) saisirFormule(formule);
+      if (formule && page.contains(formule) && !formule.classList.contains('doc-edition')) ouvrirFormule(formule);
+    });
+
+    // `$` dans la page : une formule s'ouvre. `beforeinput` et non `keydown` :
+    // c'est le seul évènement que les claviers de téléphone signalent fiablement.
+    page.addEventListener('beforeinput', (e) => {
+      if (e.target !== page || e.inputType !== 'insertText' || e.data !== '$') return;
+      e.preventDefault();
+      const s = window.getSelection();
+      const n = s.anchorNode;
+      const o = s.anchorOffset;
+      // `\$` : un dollar ordinaire, comme dans l'éditeur LaTeX.
+      if (s.isCollapsed && n?.nodeType === 3 && o > 0 && n.data[o - 1] === '\\') {
+        const r = document.createRange();
+        r.setStart(n, o - 1);
+        r.setEnd(n, o);
+        s.removeAllRanges();
+        s.addRange(r);
+        document.execCommand('insertText', false, '$');
+        return;
+      }
+      if (s.rangeCount) plage = s.getRangeAt(0).cloneRange();
+      nouvelleFormule();
+    });
+
+    // Rattrapage : quand le `$` n'a pas pu être intercepté (saisie prédictive
+    // d'un téléphone), il arrive comme du texte. Une formule refermée à la
+    // frappe — `$x^2$` — est alors convertie sur place.
+    page.addEventListener('input', (e) => {
+      if (e.target !== page || edition) return;
+      const s = window.getSelection();
+      if (!s.isCollapsed || s.anchorNode?.nodeType !== 3) return;
+      const n = s.anchorNode;
+      const tapee = formuleTapee(n.data.slice(0, s.anchorOffset));
+      if (!tapee) return;
+      const r = document.createRange();
+      r.setStart(n, tapee.debut);
+      r.setEnd(n, s.anchorOffset);
+      s.removeAllRanges();
+      s.addRange(r);
+      const formule = insererAvecFormules(`${htmlFormule(tapee.tex, tapee.bloc)}&nbsp;`);
+      curseurApres(formule?.nextSibling || formule);
     });
 
     // --- Liens, images, tableaux -----------------------------------------------------------------
@@ -331,7 +418,7 @@ export default function documents({ host, param, setCrumbs }) {
       outil('⟺', 'Centrer', () => commande('justifyCenter'), { etatCommande: 'justifyCenter' }),
       outil('⟹', 'Aligner à droite', () => commande('justifyRight'), { etatCommande: 'justifyRight' }),
       separateur(),
-      outil('∑ Formule', 'Insérer une formule (Ctrl+M)', () => saisirFormule(), { classe: 'doc-outil-fort' }),
+      outil('∑ Formule', 'Insérer une formule — ou tape simplement $ (Ctrl+M)', () => nouvelleFormule(), { classe: 'doc-outil-fort' }),
       outil('Tableau', 'Insérer un tableau', () => inserer(htmlTableau(3, 3))),
       outil('Image', 'Insérer une image (ou colle-la dans la page)', choisirImage),
       outil('Lien', 'Insérer un lien', saisirLien),
@@ -358,9 +445,12 @@ export default function documents({ host, param, setCrumbs }) {
     page.addEventListener('input', apresEdition);
 
     page.addEventListener('keydown', (e) => {
+      // Les touches tapées dans une formule sont à elle : Tab y sort d'un
+      // groupe, et ne doit pas passer à la cellule suivante du tableau.
+      if (e.target !== page) return;
       if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
-        saisirFormule();
+        nouvelleFormule();
         return;
       }
       // Dans un tableau, Tab passe à la cellule suivante — et en crée une ligne
@@ -385,16 +475,23 @@ export default function documents({ host, param, setCrumbs }) {
     });
 
     page.addEventListener('paste', (e) => {
+      // Un collage dans le champ d'une formule reste du LaTeX brut.
+      if (e.target !== page && e.target.closest?.('.doc-edition')) return;
       const presse = e.clipboardData;
       if (!presse) return;
       const image = [...presse.files].find((f) => f.type.startsWith('image/'));
       if (image) { e.preventDefault(); insererImage(image); return; }
+      // Un texte écrit en LaTeX — un rendu copié depuis l'éditeur, par exemple —
+      // arrive avec ses formules rendues.
+      const avecFormules = htmlDepuisTexte(presse.getData('text/plain'));
+      if (avecFormules) { e.preventDefault(); inserer(avecFormules); return; }
       const html = presse.getData('text/html');
       if (!html) return; // texte brut : le navigateur s'en charge très bien
       e.preventDefault();
       inserer(nettoyer(html));
     });
     page.addEventListener('drop', (e) => {
+      if (e.target !== page && e.target.closest?.('.doc-edition')) return;
       const image = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith('image/'));
       if (!image) return;
       e.preventDefault();
@@ -421,6 +518,8 @@ export default function documents({ host, param, setCrumbs }) {
         title: 'Exporter le document en PDF',
         onClick: async (e) => {
           const bouton = e.currentTarget;
+          // Une formule en cours d'édition partirait dans le PDF avec son champ.
+          refermerFormule();
           enregistrerMaintenant();
           bouton.disabled = true;
           try {
@@ -445,7 +544,7 @@ export default function documents({ host, param, setCrumbs }) {
         },
       }, 'Supprimer'));
 
-    ajouter(centre, entete, barre, el('div', { class: 'doc-defile' }, page), etat);
+    ajouter(centre, entete, barre, el('div', { class: 'doc-defile' }, page), dock, etat);
     majBarre();
   }
 

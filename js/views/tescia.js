@@ -10,6 +10,7 @@ import { S, save, lesSujets, sujetTescia, node, ficheDe } from '../state.js';
 import {
   corriger, parExercice, parNotion, questionsDe, progression, dureeMinutes, penaliteQcm, BAREME,
 } from '../components/tescia.js';
+import { carteSerie, ecranSerie } from './tescia-serie.js';
 
 const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
 const NATURE = {
@@ -32,6 +33,7 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
   const [route, id] = String(param || '').split('/');
   if (route === 'sujet' && sujetTescia(id)) composer(id);
   else if (route === 'copie' && sujetTescia(id)) corrigerCopie(id);
+  else if (route === 'serie' && lesSujets().length) ecranSerie({ zone, param: id, navigate, setCrumbs });
   else liste();
 
   // --- Écran 1 : les sujets
@@ -50,6 +52,9 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
         el('p', {}, 'Les sujets se rangent dans content/tescia/, un fichier par épreuve.')));
       return;
     }
+
+    // S'entraîner un quart d'heure, sur des questions de tous les sujets.
+    zone.append(carteSerie({ navigate }));
 
     // Vue d'ensemble des notes.
     const toutes = sujets.flatMap((s) => etatDe(s.id).copies);

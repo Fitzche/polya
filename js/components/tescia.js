@@ -17,6 +17,7 @@
 // Tout est pur : aucun accès au DOM, à l'état ni au contenu.
 
 import { comparer } from './cartes.js';
+import { evaluer, nettoyerReponse } from '../reponses.js';
 
 export const BAREME = {
   // Un QCM à n choix : +1 si juste, -1/(n-1) si faux. L'espérance d'une
@@ -58,8 +59,32 @@ export function corrigerQuestion(question, reponse) {
   // Réponse brute : comparée comme une expression (2/4 vaut 0,5), sinon comme un texte.
   const max = BAREME.bruteJuste;
   if (vide) return { auto: true, repondu: false, juste: null, points: 0, max };
-  const juste = comparer(String(reponse), String(question.reponse)).ok;
+  const juste = bruteJuste(question, String(reponse));
   return { auto: true, repondu: true, juste, points: juste ? max : BAREME.brutefaux, max };
+}
+
+/**
+ * Une réponse brute est juste si elle vaut la réponse attendue **ou l'une des
+ * formes acceptées** (`accepte` : « 2³·3·11 » pour « 2^3 x 3 x 11 », « n=101 »
+ * pour « 101 »…), ou, quand la question fixe une `tolerance`, si sa valeur
+ * numérique en est assez proche. Ces deux champs étaient dans les sujets depuis
+ * le début sans que la correction les lise.
+ */
+function bruteJuste(question, saisie) {
+  const attendus = [question.reponse, ...(question.accepte || [])].filter((a) => a !== undefined && a !== null);
+  // La réponse tapée telle qu'attendue est juste, quoi qu'en pense la
+  // comparaison d'expressions : « -∞ » ne se calcule pas, et était refusé.
+  const brut = (t) => String(t).replace(/\s+/g, '').toLowerCase();
+  if (attendus.some((a) => brut(a) === brut(saisie))) return true;
+  if (attendus.some((a) => comparer(saisie, String(a)).ok)) return true;
+  if (!question.tolerance) return false;
+  try {
+    const x = evaluer(nettoyerReponse(saisie));
+    const y = evaluer(nettoyerReponse(String(question.reponse)));
+    return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= Number(question.tolerance);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -151,6 +176,174 @@ export function progression(copies = []) {
     evolution: notes.length > 1 ? Math.round((notes[notes.length - 1] - notes[0]) * 10) / 10 : null,
     nombre: notes.length,
   };
+}
+
+// --- Questions en série -------------------------------------------------------------
+//
+// Composer un sujet entier demande deux à trois heures. Pour s'entraîner un
+// quart d'heure, on tire plutôt des questions dans **tous** les sujets et on
+// les pose une à une, corrigées aussitôt. Ce qui suit choisit ces questions et
+// tient leur historique ; l'écran est dans `views/tescia.js`.
+
+/** Clé d'une question, unique parmi tous les sujets. */
+export const cleQuestion = (sujetId, questionId) => `${sujetId}:${questionId}`;
+
+// « Comme dans la question **M17** » : une question qui renvoie à une autre n'a
+// pas de sens posée seule. Elles sont rares (5 hors rédigés), on les écarte.
+const CITE_UNE_AUTRE = /question\s*\**\s*[MLR]\s*\d/i;
+
+/**
+ * Le réservoir de questions qu'on peut poser seules : les natures corrigées
+ * automatiquement (pas les rédigés, qu'on ne sait pas noter), chacune avec ce
+ * qu'il faut pour la comprendre hors de son sujet — l'énoncé de son exercice et
+ * le sous-titre sous lequel elle tombe.
+ */
+export function reservoir(sujets, { natures = ['qcm', 'brute'], series = null, filtre = null } = {}) {
+  const out = [];
+  for (const s of sujets || []) {
+    if (series && !series.includes(s.serie)) continue;
+    for (const [i, ex] of (s.exercices || []).entries()) {
+      let sousTitre = null;
+      for (const q of ex.questions || []) {
+        if (q.sousTitre) sousTitre = q.sousTitre;
+        if (!natures.includes(q.type) || CITE_UNE_AUTRE.test(q.enonce || '')) continue;
+        const entree = {
+          cle: cleQuestion(s.id, q.id), sujet: s.id, sujetTitre: s.titre, serie: s.serie, annee: s.annee,
+          exercice: i, exerciceTitre: ex.titre, contexte: ex.enonce || '', sousTitre, question: q,
+        };
+        if (filtre && !filtre(entree)) continue;
+        out.push(entree);
+      }
+    }
+  }
+  return out;
+}
+
+function melanger(liste, alea) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(alea() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * Tire `nombre` questions du réservoir.
+ *   priorite  celles ratées la dernière fois, puis les jamais vues (ou passées),
+ *             puis les réussies — les plus anciennement vues d'abord ;
+ *   hasard    au hasard, sans tenir compte de l'historique ;
+ *   ratees    seulement celles ratées la dernière fois.
+ * Deux questions d'un même sujet ne se suivent pas tant qu'on peut l'éviter :
+ * c'est tout l'intérêt de mêler les sujets.
+ */
+export function choisirSerie(pool, { nombre = 20, mode = 'priorite' } = {}, historique = {}, alea = Math.random) {
+  const h = (e) => historique[e.cle];
+  let candidats = mode === 'ratees' ? pool.filter((e) => h(e)?.dernier === 'faux') : pool;
+  candidats = melanger(candidats, alea);
+  if (mode !== 'hasard') {
+    const groupe = (e) => {
+      const x = h(e);
+      if (!x) return 1;
+      if (x.dernier === 'faux') return 0;
+      if (x.dernier === 'passe') return 1;
+      return 2;
+    };
+    // Le tri est stable : à rang égal, l'ordre tiré au hasard est conservé.
+    candidats.sort((a, b) => groupe(a) - groupe(b)
+      || (groupe(a) === 2 ? String(h(a).date || '').localeCompare(String(h(b).date || '')) : 0));
+  }
+  const choisies = candidats.slice(0, Math.max(0, nombre));
+  return repartir(choisies);
+}
+
+/**
+ * Ordonne une série pour que deux questions d'un même sujet ne se suivent pas.
+ * À chaque pas, on prend dans le sujet qui a **le plus** de questions restantes
+ * parmi ceux qui diffèrent du précédent. Prendre simplement « la prochaine
+ * d'un autre sujet » laissait parfois deux questions du même sujet pour la fin,
+ * côte à côte ; ainsi, une répétition n'arrive que si un sujet fournit plus de
+ * la moitié de la série, où elle est inévitable. Dans un même sujet, l'ordre du
+ * tirage — donc la priorité — est conservé.
+ */
+export function repartir(series) {
+  const parSujet = new Map();
+  for (const e of series) {
+    if (!parSujet.has(e.sujet)) parSujet.set(e.sujet, []);
+    parSujet.get(e.sujet).push(e);
+  }
+  const out = [];
+  let precedent = null;
+  while (out.length < series.length) {
+    let meilleur = null;
+    for (const [sujet, file] of parSujet) {
+      if (!file.length || sujet === precedent) continue;
+      if (!meilleur || file.length > parSujet.get(meilleur).length) meilleur = sujet;
+    }
+    if (meilleur === null) meilleur = precedent; // un seul sujet reste : la répétition est inévitable
+    out.push(parSujet.get(meilleur).shift());
+    precedent = meilleur;
+  }
+  return out;
+}
+
+/** L'historique d'une question après une réponse : 'juste', 'faux' ou 'passe'. */
+export function noterReponse(historique, cle, resultat, date = new Date().toISOString()) {
+  const h = historique[cle] || { vus: 0, justes: 0, faux: 0, passes: 0 };
+  return {
+    ...historique,
+    [cle]: {
+      vus: h.vus + 1,
+      justes: h.justes + (resultat === 'juste' ? 1 : 0),
+      faux: h.faux + (resultat === 'faux' ? 1 : 0),
+      passes: h.passes + (resultat === 'passe' ? 1 : 0),
+      dernier: resultat,
+      date,
+    },
+  };
+}
+
+/**
+ * Bilan d'une série. `reponses` : `[{ cle, sujet, notion, resultat, points, max }]`.
+ * La note sur 20 suit la convention des copies : sur le total des questions
+ * posées, plancher à zéro.
+ */
+export function bilanSerie(reponses = []) {
+  const compte = { juste: 0, faux: 0, passe: 0 };
+  let points = 0;
+  let total = 0;
+  const notions = new Map();
+  for (const r of reponses) {
+    compte[r.resultat] = (compte[r.resultat] || 0) + 1;
+    points += r.points || 0;
+    total += r.max || 0;
+    if (r.notion && r.resultat !== 'passe') {
+      if (!notions.has(r.notion)) notions.set(r.notion, { notion: r.notion, juste: 0, faux: 0 });
+      notions.get(r.notion)[r.resultat === 'juste' ? 'juste' : 'faux'] += 1;
+    }
+  }
+  return {
+    compte,
+    points: Math.round(points * 100) / 100,
+    total,
+    note20: total > 0 ? Math.round(Math.max(0, (points / total) * 20) * 10) / 10 : 0,
+    aRevoir: [...notions.values()].filter((n) => n.faux > 0).sort((a, b) => b.faux - a.faux || a.juste - b.juste),
+  };
+}
+
+/** Où l'on en est sur l'ensemble du réservoir : vues, réussies la dernière fois, à revoir. */
+export function etatReservoir(pool, historique = {}) {
+  let vues = 0;
+  let reussies = 0;
+  let aRevoir = 0;
+  for (const e of pool) {
+    const h = historique[e.cle];
+    if (!h || !h.vus) continue;
+    vues += 1;
+    if (h.dernier === 'juste') reussies += 1;
+    if (h.dernier === 'faux') aRevoir += 1;
+  }
+  return { total: pool.length, vues, reussies, aRevoir };
 }
 
 /** Durée écoulée en minutes, bornée : une copie laissée ouverte la nuit ne compte pas. */

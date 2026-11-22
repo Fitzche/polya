@@ -18,6 +18,7 @@
 // expressions régulières se contourne ; celui-ci parcourt l'arbre réel.
 
 import { renderTeX } from '../ui.js';
+import { segmentsDe } from './mathraining-texte.js';
 
 // Balises conservées telles quelles.
 const GARDEES = new Set([
@@ -141,9 +142,13 @@ export function nettoyer(html) {
 /** Ce qu'on enregistre : le contenu de la page d'édition, nettoyé. */
 export const serialiser = (page) => nettoyer(page.innerHTML);
 
-/** Rend les formules d'une page (ou d'un fragment) à partir de leur `data-tex`. */
+/**
+ * Rend les formules d'une page (ou d'un fragment) à partir de leur `data-tex`.
+ * Celle qu'on est en train d'écrire (`.doc-edition`) est laissée telle quelle :
+ * la rendre effacerait le champ de saisie sous les doigts.
+ */
 export function hydrater(racine) {
-  for (const formule of racine.querySelectorAll('span.doc-formule')) {
+  for (const formule of racine.querySelectorAll('span.doc-formule:not(.doc-edition)')) {
     formule.setAttribute('contenteditable', 'false');
     formule.innerHTML = renderTeX(formule.dataset.tex || '', formule.hasAttribute('data-bloc'));
   }
@@ -160,6 +165,71 @@ export const htmlFormule = (tex, bloc = false) => (
 export function htmlTableau(lignes = 3, colonnes = 3) {
   const rangee = (balise) => `<tr>${`<${balise}><br></${balise}>`.repeat(colonnes)}</tr>`;
   return `<table><tbody>${rangee('th')}${rangee('td').repeat(Math.max(0, lignes - 1))}</tbody></table><p><br></p>`;
+}
+
+// --- Écrire du LaTeX au fil du texte -------------------------------------------------
+//
+// Dans la page, taper `$` ouvre une formule (voir `formule-edition.js`). Mais un
+// clavier de téléphone ne signale pas toujours la touche : le `$` arrive alors
+// comme du texte ordinaire. Ces deux fonctions rattrapent ce cas, et le collage
+// d'un texte écrit dans l'éditeur LaTeX. Pures, elles se testent sous Node.
+
+const espaceOuDollar = /[\s$]/;
+
+/**
+ * La formule qui vient d'être **refermée** à la fin de `avant` — le texte situé
+ * avant le curseur —, ou `null`. `$…$` donne une formule dans le texte, `$$…$$`
+ * une formule centrée. Comme sur Mathraining, `\$` est un dollar et n'ouvre rien.
+ * Une formule ne commence ni ne finit par une espace : « 5 $ et 10 $ » reste du
+ * texte.
+ */
+export function formuleTapee(avant) {
+  const s = String(avant || '');
+  if (!s.endsWith('$') || s.endsWith('\\$')) return null;
+
+  if (s.endsWith('$$')) {
+    const ouvre = s.lastIndexOf('$$', s.length - 3);
+    if (ouvre < 0 || s[ouvre - 1] === '\\' || s[ouvre - 1] === '$') return null;
+    const tex = s.slice(ouvre + 2, -2);
+    if (!tex.trim() || tex.includes('$')) return null;
+    return { debut: ouvre, tex: tex.trim(), bloc: true };
+  }
+
+  const ouvre = s.lastIndexOf('$', s.length - 2);
+  if (ouvre < 0 || s[ouvre - 1] === '\\' || s[ouvre - 1] === '$' || s[ouvre + 1] === '$') return null;
+  const tex = s.slice(ouvre + 1, -1);
+  if (!tex || tex.includes('\n') || espaceOuDollar.test(tex[0]) || espaceOuDollar.test(tex[tex.length - 1])) return null;
+  return { debut: ouvre, tex, bloc: false };
+}
+
+const echapperTexte = (t) => t.replace(/\\\$/g, '$').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+/**
+ * Le HTML d'un texte collé qui contient des formules — `$…$`, `$$…$$`, `\(…\)`
+ * ou `\[…\]`, lues comme dans l'éditeur LaTeX. Les lignes vides séparent les
+ * paragraphes, un retour simple devient un saut de ligne. `null` s'il n'y a
+ * aucune formule refermée : le collage ordinaire du navigateur fait alors
+ * aussi bien.
+ */
+export function htmlDepuisTexte(texte) {
+  const s = String(texte || '').replace(/\r\n?/g, '\n');
+  const segments = segmentsDe(s);
+  if (!segments.some((seg) => seg.type === 'math' && !seg.ouvert)) return null;
+  let html = '';
+  for (const seg of segments) {
+    const brut = s.slice(seg.debut, seg.fin);
+    if (seg.type === 'math' && !seg.ouvert) {
+      const tex = brut.slice(seg.ouvre.length, brut.length - seg.ferme.length).trim();
+      if (tex) html += htmlFormule(tex, seg.affiche);
+    } else {
+      html += echapperTexte(brut).replace(/\n/g, '<br>');
+    }
+  }
+  return html.split(/(?:\s*<br>\s*){2,}/)
+    .map((p) => p.replace(/^(?:<br>)+|(?:<br>)+$/g, '').trim())
+    .filter(Boolean)
+    .map((p) => `<p>${p}</p>`)
+    .join('');
 }
 
 /** Texte brut d'un document, pour la recherche et les comptes. */

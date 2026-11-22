@@ -1894,3 +1894,91 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .timer-label { grid-column: 1; grid-row: 2; margin-bottom: 0; }
 .timer-actions { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; gap: 4px; }
 .timer-actions .btn { min-height: 26px; padding: 0 10px; }
+
+/* --- Documents : une formule en cours d'écriture --------------------------------
+   Le champ prend la place de la formule rendue, dans la ligne ; son aperçu et
+   son erreur de syntaxe flottent dessous, sans décaler le texte. */
+.doc-page .doc-formule.doc-edition {
+  position: relative; display: inline-block; vertical-align: baseline;
+  padding: 0; cursor: text; background: none;
+}
+.doc-page .doc-formule.doc-edition[data-bloc] { display: block; margin: .6em 0; text-align: left; }
+.doc-page textarea.doc-tex {
+  min-height: 0; width: auto; max-width: 100%; resize: none; overflow: hidden;
+  padding: 1px 7px; vertical-align: middle; line-height: 1.5;
+  font: .92em/1.5 var(--mono); color: var(--blue);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border: 1px solid var(--accent); border-radius: 6px;
+}
+.doc-page .doc-edition[data-bloc] textarea.doc-tex { display: block; width: 100%; }
+.doc-page .doc-edition:not([data-bloc]) textarea.doc-tex { white-space: pre; overflow-x: hidden; }
+.doc-tex-bulle {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6;
+  width: max-content; min-width: 260px; max-width: min(560px, 82vw);
+  padding: 9px 11px; border-radius: 10px; text-align: left;
+  background: var(--panel-2); border: 1px solid var(--border); box-shadow: var(--shadow);
+  font-size: .9rem; line-height: 1.5; cursor: default;
+}
+.doc-edition[data-bloc] .doc-tex-bulle { width: auto; right: 0; max-width: none; }
+.doc-tex-apercu { min-height: 30px; overflow-x: auto; overflow-y: hidden; color: var(--text); font-size: 1.2rem; }
+.doc-tex-apercu .faint { font-size: .8rem; }
+.doc-tex-apercu .katex-display { margin: .2em 0; }
+.doc-tex-erreur { margin-top: 5px; font: .76rem/1.4 var(--mono); color: var(--rose); white-space: pre-wrap; }
+.doc-tex-pied { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: .74rem; }
+.doc-tex-pied .spacer { min-width: 4px; }
+.doc-tex-attente { color: var(--accent); font-weight: 600; }
+.doc-tex-bouton {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  padding: 2px 8px; border: 0; border-radius: 6px; cursor: pointer;
+  background: var(--panel-3); color: var(--text-dim); font: inherit; font-size: .74rem;
+}
+.doc-tex-bouton:hover { color: var(--text); }
+/* Le clavier de symboles de l'éditeur LaTeX, posé sous la page le temps d'écrire une formule. */
+.doc-dock { flex: none; padding: 6px 14px 2px; border-top: 1px solid var(--border-soft); background: var(--bg-soft); }
+.doc-dock:empty { display: none; }
+@media (max-width: 820px) {
+  .doc-tex-aide { display: none; }
+  .doc-page textarea.doc-tex { font-size: 16px; }
+  .doc-dock { padding: 4px 8px 2px; }
+}
+.doc-dock .clavier { margin-top: 0; border-top: 0; padding-top: 0; }
+.doc-dock .clavier-onglets { margin-bottom: 6px; }
+.doc-dock .clavier-touches { max-height: 18vh; }
+
+/* --- TeScIA : questions en série --------------------------------------------------- */
+.serie-depart { margin: 12px 0 16px; }
+.serie-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }
+.serie-question { max-width: 860px; margin: 14px auto 0; padding: 20px 22px; }
+.serie-source { margin-bottom: 10px; }
+.serie-contexte {
+  margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--bg); border-left: 3px solid var(--border);
+}
+.serie-contexte summary { cursor: pointer; font-size: .8rem; color: var(--text-dim); font-weight: 600; }
+.serie-contexte[open] summary { margin-bottom: 6px; }
+.serie-contexte .prose, .serie-enonce .prose { max-width: none; }
+.serie-enonce { font-size: 1.04rem; }
+.serie-enonce .prose p:last-child { margin-bottom: 0; }
+.serie-question .tescia-choix { margin: 14px 0 0; }
+.serie-question .serie-saisie { margin-top: 14px; font-size: 1rem; }
+.serie-actions { margin-top: 16px; }
+.serie-verdict {
+  margin-top: 16px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--panel-2);
+}
+.serie-verdict.juste { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.serie-verdict.faux { background: color-mix(in srgb, var(--rose) 14%, transparent); color: var(--rose); }
+.serie-verdict .faint { color: inherit; opacity: .85; }
+.serie-verdict .btn:not(.btn-primary) { color: var(--text); }
+.serie-attendu { margin-top: 12px; font-size: .92rem; }
+.serie-attendu .prose { display: inline; }
+.serie-attendu .prose p { display: inline; margin: 0; }
+.serie-manquee { padding: 10px 0; border-top: 1px solid var(--border-soft); }
+.serie-manquee:first-of-type { border-top: 0; }
+.serie-manquee summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.serie-manquee summary::-webkit-details-marker { display: none; }
+.serie-manquee[open] summary { margin-bottom: 8px; }
+.serie-contexte-court { font-size: .86rem; color: var(--text-dim); margin-bottom: 6px; }
+.serie-contexte-court .prose, .serie-manquee .prose { max-width: none; }
+@media (max-width: 820px) {
+  .serie-question { padding: 14px 14px; }
+}
