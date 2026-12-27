@@ -9,12 +9,12 @@ s'installe (« Ajouter à l'écran d'accueil ») pour fonctionner hors connexion
 
 ## Ce qui s'y trouve, ce qui n'y est pas
 
-Présent : tableau de bord, révisions et listes, exercices, carnet,
+Présent : tableau de bord, planning, problèmes ouverts, révisions et listes, exercices, carnet,
 documents, éditeur LaTeX, Python, mur, objectifs, positionnement, banc d'essai,
-statistiques, réglages et synchronisation.
+exercices d'entraînement TeScIA, statistiques, réglages et synchronisation.
 
 Absent, par choix : l'arbre des savoirs et les cours, la bibliothèque d'arbres,
-le parcours, et les sujets TeScIA — transcrits des annales officielles, ils ne
+le parcours, et les sujets officiels des concours — transcrits des annales officielles, ils ne
 sont pas republiés sur un site public. Absent, par nécessité : la synchronisation Mathraining (le site
 refuse les requêtes venues d'une autre page), les ressources fichiers et la
 reconnaissance de formules (un modèle de 112 Mo).

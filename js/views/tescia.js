@@ -141,9 +141,16 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
       el('span', { class: 'spacer' }),
       el('button', { class: 'btn btn-small', onClick: aide }, '? Barème')));
 
-    if (!sujets.length) {
+    if (!sujets.length && !nbExercices) {
       zone.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, '⏱'), el('h2', {}, 'Aucun sujet'),
         el('p', {}, 'Les sujets se rangent dans content/tescia/, un fichier par épreuve.')));
+      return;
+    }
+
+    // La version web ne contient que les exercices écrits pour Polya : pas d'onglets.
+    if (!sujets.length) {
+      zone.append(carteEntrainement({ navigate }),
+        el('p', { class: 'faint', style: { marginTop: '14px' } }, 'Les sujets officiels des concours se composent dans l\'application pour ordinateur.'));
       return;
     }
 
@@ -243,8 +250,9 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
       el('div', { class: 'row critere' }, el('kbd', {}, 'L'), el('span', { class: 'grow' }, '+1 si juste, 0 sinon. Une forme équivalente est acceptée : 1/2 vaut 0,5.')),
       el('div', { class: 'row critere' }, el('kbd', {}, 'R'), el('span', { class: 'grow' }, 'auto-évaluation de 0 à 1 : l\'application ne corrige pas une rédaction.')),
       el('p', { class: 'faint', style: { marginTop: '10px' } }, 'La note sur 20 se calcule sur le total du sujet, pas sur les seules questions traitées.'),
-      el('p', { class: 'faint' }, 'Concours Avenir : c\'est le barème imprimé en tête de chaque épreuve, rappelé quand tu composes. '
-        + 'Seules 45 questions sont à traiter ; la note sur 20 se calcule sur ces 45-là.')),
+      lesSujets().some((s) => s.concours === 'avenir')
+        ? el('p', { class: 'faint' }, 'Concours Avenir : c\'est le barème imprimé en tête de chaque épreuve, rappelé quand tu composes. '
+          + 'Seules 45 questions sont à traiter ; la note sur 20 se calcule sur ces 45-là.') : null),
     { actions: [{ label: 'Fermer' }], width: '620px' });
   }
 
@@ -426,7 +434,7 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
   function carteQuestion(q, c, apres) {
     const n = NATURE[q.type];
     const bloc = el('div', { class: `tescia-question tescia-${q.type}`, dataset: { question: q.id } });
-    if (q.sousTitre) bloc.append(el('h3', { class: 'tescia-soustitre' }, q.sousTitre));
+    if (q.sousTitre) bloc.append(el('h3', { class: 'tescia-soustitre' }, prose(q.sousTitre)));
     bloc.append(el('div', { class: 'row tescia-tete' },
       el('span', { class: 'tescia-num', title: n.titre }, q.id),
       el('div', { class: 'grow' }, prose(q.enonce))));
@@ -591,7 +599,7 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
         carteN.append(el('div', { class: 'row tight', style: { padding: '5px 0' } },
           el('span', { class: 'grow' }, noeud?.title || n.notion),
           el('span', { class: 'faint' }, `${n.juste}/${n.total}`),
-          el('button', { class: 'btn btn-small', onClick: () => navigate('arbre', n.notion) }, '▤ La leçon')));
+          el('button', { class: 'btn btn-small bureau-seul', onClick: () => navigate('arbre', n.notion) }, '▤ La leçon')));
       }
       zone.append(carteN);
     }
@@ -855,11 +863,11 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
     const porteur = q.notion ? ficheDe(q.notion) : null;
     const cible = porteur ? porteur.id : q.notion;
     bloc.append(el('div', { class: 'row', style: { marginTop: '8px', gap: '6px' } },
-      noeud ? el('button', { class: 'btn btn-small', onClick: () => navigate('arbre', cible) },
+      noeud ? el('button', { class: 'btn btn-small bureau-seul', onClick: () => navigate('arbre', cible) },
         `▤ Leçon : ${porteur ? porteur.noeud.title : noeud.title}`) : el('span', { class: 'faint' }, 'notion non rattachée'),
       noeud && porteur && porteur.id !== q.notion
-        ? el('span', { class: 'faint' }, `— ${noeud.title}`) : null,
-      noeud && !porteur ? el('span', { class: 'faint' }, '(fiche à écrire)') : null,
+        ? el('span', { class: 'faint bureau-seul' }, `— ${noeud.title}`) : null,
+      noeud && !porteur ? el('span', { class: 'faint bureau-seul' }, '(fiche à écrire)') : null,
       el('span', { class: 'spacer' }),
       el('button', {
         class: 'carte-bouton', title: 'Contester la réponse attendue',

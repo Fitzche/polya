@@ -50,9 +50,9 @@ const crumbs = document.getElementById('crumbs');
 // l'ordinateur. Le contenu, lui, reste chargé — les exercices et les révisions
 // s'y rattachent. Ce sont les écrans qu'on retire, pas les données.
 export const SUR_LE_WEB = api.plateforme === 'web';
-// TeScIA aussi : les sujets sont transcrits des annales officielles, et le site
-// web est public — ils restent dans l'application de bureau.
-const BUREAU_SEULEMENT = ['arbre', 'arbres', 'parcours', 'mathraining', 'ressources', 'tescia'];
+// L'écran TeScIA y est, mais sans les sujets officiels : le site est public, il ne
+// reçoit que les exercices écrits pour Polya (`tools/construire-web.js`).
+const BUREAU_SEULEMENT = ['arbre', 'arbres', 'parcours', 'mathraining', 'ressources'];
 const horsPortee = (route) => SUR_LE_WEB && BUREAU_SEULEMENT.includes(route);
 
 export function navigate(route, param = null) {

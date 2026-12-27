@@ -1370,6 +1370,7 @@ kbd {
 .tescia-question { padding: 14px 0; border-top: 1px solid var(--border-soft); }
 .tescia-question:first-of-type { border-top: none; }
 .tescia-soustitre { font-size: .92rem; color: var(--text-dim); margin: 6px 0 10px; }
+.tescia-soustitre .prose p { margin: 0; }
 .tescia-tete { align-items: flex-start; gap: 10px; }
 .tescia-tete .prose { max-width: none; }
 .tescia-tete .prose p:last-child { margin-bottom: 0; }
@@ -2100,9 +2101,19 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .tescia-mini-verdict .ko { color: var(--rose); }
 .tescia-mini-solution { margin: 6px 0 0 62px; }
 .tescia-mini-solution[open] > summary { margin-bottom: 6px; }
+/* Au téléphone, pas de retrait : la largeur va au texte. Une formule trop longue
+   défile dans son cadre, au lieu d'élargir toute la page. */
 @media (max-width: 640px) {
-  .tescia-fiches, .tescia-similaires { margin-left: 0; }
+  .tescia-choix, .tescia-saisie, .tescia-redige, .tescia-reponse, .tescia-precision, .tescia-corrige,
+  .tescia-fiches, .tescia-similaires, .tescia-corrigee .serie-forcer { margin-left: 0; }
   .tescia-mini .tescia-choix, .tescia-mini-saisie, .tescia-mini-verdict, .tescia-mini-solution { margin-left: 0; }
+  .tescia-saisie, .tescia-redige { width: 100%; }
+  .tescia-choix, .tescia-fiches, .tescia-notions { grid-template-columns: minmax(0, 1fr); }
+  .tescia-tete .grow, .tescia-choix-bouton .prose, .exo-titre { min-width: 0; }
+  .tescia-choix-bouton .prose { flex: 1; }
+  /* Une fraction dépasse un peu de sa ligne, un indice de son bord : la marge
+     intérieure évite de les rogner, ou de faire naître une barre pour un pixel. */
+  [class*="tescia-"] .prose, .tescia-attendu, .tescia-mini-verdict { overflow-x: auto; overflow-y: hidden; padding: 1px 3px 7px 0; }
 }
 
 /* --- Planning --------------------------------------------------------------- */

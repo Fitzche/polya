@@ -134,7 +134,7 @@ export default function dashboard({ host, navigate, setCrumbs }) {
           : 'Pose un problème, une figure, une piste.',
         actions: [el('button', { class: 'btn btn-small', onClick: () => navigate('mur') }, 'Ouvrir le mur')],
       }),
-      // La version web ne publie pas les sujets TeScIA : la sixième carte y
+      // La version web ne publie pas les sujets officiels : la sixième carte y
       // devient celle des exercices.
       window.polya?.plateforme === 'web'
         ? carte({
