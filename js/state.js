@@ -170,6 +170,8 @@ function buildContentIndex(raw, actifs = null) {
     questionsByNode,
     mathraining: raw.mathraining || { sections: [] },
     tescia: raw.tescia || [],
+    tesciaEntrainement: raw.tesciaEntrainement || [],
+    problemes: raw.problemes || [],
     arbres: raw.arbres || [],
     appartenance,
     errors: raw.errors || [],
@@ -180,8 +182,16 @@ function buildContentIndex(raw, actifs = null) {
 export const arbreDe = (id) => S.content?.appartenance.get(id) || null;
 export const arbreNomme = (id) => S.content?.arbres.find((a) => a.id === id) || null;
 export const lesArbres = () => S.content?.arbres || [];
+/** Les problèmes ouverts, par domaine. */
+export const lesProblemes = () => S.content?.problemes || [];
 export const lesSujets = () => S.content?.tescia || [];
 export const sujetTescia = (id) => (S.content?.tescia || []).find((x) => x.id === id) || null;
+// Les séries de questions puisent ici, et non dans les vraies épreuves : ce sont
+// des questions écrites pour PolyaMath, pour que l'entraînement au format ne
+// consomme pas les sujets réservés aux compositions chronométrées.
+export const lesEntrainements = () => S.content?.tesciaEntrainement || [];
+/** Un exercice d'entraînement par son nom (`urne-polya` pour `ex.urne-polya`). */
+export const exerciceEntrainement = (nom) => lesEntrainements().find((x) => x.id === `ex.${nom}`) || null;
 
 export const node = (id) => S.content.index.get(id) || null;
 export const sheet = (id) => S.content.sheets[id] || null;

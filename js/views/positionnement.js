@@ -24,6 +24,8 @@ const LIBELLE_TYPE = {
   texte: 'réponse courte', ordre: 'à remettre dans l\'ordre', redaction: 'rédaction',
   ensemble: 'ensemble de valeurs',
 };
+// Les formats où l'on écrit sa réponse, comparée ensuite à l'attendue.
+const ECRITES = new Set(['numerique', 'expression', 'texte', 'ensemble']);
 
 let run = null;
 let current = null;
@@ -234,11 +236,28 @@ function renderQuestion(host, navigate) {
     const titre = skipped ? 'Passée'
       : (score >= 0.99 ? 'Correct' : (score > 0 ? `Partiellement juste (${Math.round(score * 100)} %)` : 'Incorrect'));
 
-    feedbackBox.append(el('div', { class: `callout ${ton}`, style: { marginTop: '14px' } },
-      el('div', { class: 'callout-head' }, titre),
+    const tete = el('div', { class: 'callout-head' }, titre);
+    const encadre = el('div', { class: `callout ${ton}`, style: { marginTop: '14px' } },
+      tete,
       resultat.message ? el('div', { class: 'faint', style: { marginBottom: '6px' } }, resultat.message) : null,
       prose(q.explication || q.explain || reponseLisible(q)),
-      n ? el('a', { onClick: () => navigate('arbre', q.node) }, `Revoir « ${n.title} »`) : null));
+      n ? el('a', { onClick: () => navigate('arbre', q.node) }, `Revoir « ${n.title} »`) : null);
+    feedbackBox.append(encadre);
+    // Réponse écrite refusée : la comparaison bute parfois sur une écriture
+    // juste qu'elle ne sait pas ramener à l'attendue. L'élève peut la faire
+    // compter, et revenir dessus tant qu'il n'est pas passé à la suivante.
+    if (!skipped && score < 0.99 && ECRITES.has(type)) {
+      let forcee = false;
+      const bouton = el('button', { class: 'btn btn-small', style: { marginTop: '8px' } }, 'J\'avais bon quand même');
+      bouton.addEventListener('click', () => {
+        forcee = !forcee;
+        run.requalifier(q.id, forcee ? { score: 1, correct: true, forcee: true } : resultat);
+        encadre.className = `callout ${forcee ? 'propriete' : ton}`;
+        tete.textContent = forcee ? 'Compté juste à ta demande' : titre;
+        bouton.textContent = forcee ? 'Annuler' : 'J\'avais bon quand même';
+      });
+      encadre.append(el('div', {}, bouton));
+    }
     feedbackBox.append(el('button', {
       class: 'btn btn-primary btn-block', style: { marginTop: '12px' }, onClick: nextQuestion,
     }, 'Question suivante (Entrée)'));

@@ -1381,6 +1381,54 @@ kbd {
 .tescia-num.faux { background: color-mix(in srgb, var(--rose) 22%, transparent); color: var(--rose); }
 .tescia-num.blanc { background: var(--panel-2); }
 .tescia-num.redige { background: color-mix(in srgb, var(--violet) 22%, transparent); color: var(--violet); }
+.tescia-num.neutre { background: var(--panel-2); color: var(--text-faint); }
+.tescia-serie { margin: 14px 0 8px; font-size: 1rem; }
+.tescia-onglets { margin: 4px 0 14px; }
+.tescia-note { margin-bottom: 14px; }
+.tescia-note .prose { max-width: none; margin-top: 4px; }
+.tescia-note .prose p:last-child { margin-bottom: 0; }
+/* Ce que la transcription ajoute sous une question : écart avec le corrigé, coquille, précision. */
+.tescia-precision { margin: 8px 0 0 52px; font-size: .88rem; }
+.tescia-remarque { padding-left: 10px; border-left: 2px solid var(--border); color: var(--text-dim); }
+.tescia-remarque .prose { max-width: none; }
+.tescia-remarque .prose p:last-child { margin-bottom: 0; }
+
+/* --- Concours Avenir : le PDF d'un côté, la feuille-réponse de l'autre ----------------
+   Le PDF reste en vue pendant qu'on descend la feuille ; chacun défile pour lui. */
+.avec-enonce { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; margin-top: 10px; }
+.avec-enonce.correction { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.volet-enonce { position: sticky; top: 0; height: calc(100vh - 110px); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.volet-cadre { flex: 1 1 auto; min-height: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2); }
+.volet-absent .row { margin: 12px 0; }
+.feuille-theme { padding: 12px 14px; }
+.feuille-theme h3 { margin: 0 0 8px; font-size: .9rem; }
+.feuille-ligne { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.feuille-ligne.retiree { opacity: .6; }
+.feuille-num {
+  flex: none; width: 34px; padding: 4px 0; text-align: center; font: inherit; font-weight: 700; font-size: .8rem;
+  border: none; border-radius: 6px; background: transparent; color: var(--text-dim);
+}
+button.feuille-num { cursor: pointer; }
+button.feuille-num:hover { background: var(--panel-3); color: var(--text); }
+.feuille-num.juste { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.feuille-num.faux { background: color-mix(in srgb, var(--rose) 22%, transparent); color: var(--rose); }
+.feuille-num.blanc, .feuille-num.neutre { background: var(--panel-2); color: var(--text-faint); }
+.feuille-lettre {
+  flex: none; width: 34px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: .82rem; font-weight: 600; color: var(--text-dim);
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px;
+}
+button.feuille-lettre { cursor: pointer; }
+button.feuille-lettre:hover { border-color: var(--text-faint); color: var(--text); }
+.feuille-lettre.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.feuille-lettre.bon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.feuille-lettre.faux { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 18%, transparent); color: var(--rose); }
+.feuille-lettres { margin: 8px 0 0 44px; }
+.feuille-corrigee .tescia-precision, .feuille-corrigee .tescia-corrige { margin-left: 44px; }
+@media (max-width: 1100px) {
+  .avec-enonce.correction { grid-template-columns: minmax(0, 1fr); }
+  .avec-enonce.correction .volet-enonce { position: static; height: 70vh; }
+}
 .tescia-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 0 52px; }
 .tescia-choix-bouton {
   display: flex; align-items: flex-start; gap: 8px; text-align: left; padding: 8px 10px;
@@ -1957,6 +2005,15 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .serie-contexte summary { cursor: pointer; font-size: .8rem; color: var(--text-dim); font-weight: 600; }
 .serie-contexte[open] summary { margin-bottom: 6px; }
 .serie-contexte .prose, .serie-enonce .prose { max-width: none; }
+/* Les questions précédentes qui posent une notation, puis toutes les autres. */
+.serie-rappels { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.serie-rappels-titre { font-size: .8rem; margin-bottom: 4px; }
+.serie-rappel { display: flex; gap: 10px; align-items: baseline; }
+.serie-rappel .prose { flex: 1; min-width: 0; }
+.serie-rappel .prose p:last-child { margin-bottom: 4px; }
+.serie-precedentes { margin-top: 8px; }
+.serie-precedentes summary { font-weight: 500; }
+.serie-precedentes[open] summary { margin-bottom: 6px; }
 .serie-enonce { font-size: 1.04rem; }
 .serie-enonce .prose p:last-child { margin-bottom: 0; }
 .serie-question .tescia-choix { margin: 14px 0 0; }
@@ -1972,6 +2029,8 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .serie-attendu { margin-top: 12px; font-size: .92rem; }
 .serie-attendu .prose { display: inline; }
 .serie-attendu .prose p { display: inline; margin: 0; }
+.serie-forcer { margin-top: 8px; gap: 8px; font-size: .88rem; }
+.tescia-corrigee .serie-forcer { margin-left: 52px; }
 .serie-manquee { padding: 10px 0; border-top: 1px solid var(--border-soft); }
 .serie-manquee:first-of-type { border-top: 0; }
 .serie-manquee summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
@@ -1981,4 +2040,214 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .serie-contexte-court .prose, .serie-manquee .prose { max-width: none; }
 @media (max-width: 820px) {
   .serie-question { padding: 14px 14px; }
+}
+
+/* --- TeScIA : exercices d'entraînement ------------------------------------------------ */
+.exos-groupe { margin: 14px 0 4px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.exo-ligne {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 0; border-top: 1px solid var(--border-soft);
+}
+.exo-titre { min-width: 220px; }
+.exo-titre .faint { font-size: .8rem; }
+.exo-niveau { color: var(--accent); letter-spacing: 2px; font-size: .8rem; }
+/* Le corrigé d'une question : replié, sous la réponse. */
+.tescia-corrige {
+  margin: 10px 0 0 52px; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--bg); border-left: 3px solid var(--violet);
+}
+.tescia-corrige summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--text-dim); }
+.tescia-corrige[open] summary { margin-bottom: 8px; }
+.tescia-corrige .prose { max-width: none; }
+.tescia-attendu { margin-bottom: 8px; font-size: .9rem; }
+.tescia-attendu .prose { display: inline; }
+.tescia-attendu .prose p { display: inline; margin: 0; }
+.tescia-rappel-enonce { margin-bottom: 6px; }
+.tescia-rappel-enonce summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--text-dim); }
+.tescia-rappel-enonce .prose { max-width: none; }
+/* Fiches de notion et exercices similaires (exercices d'entraînement). */
+.tescia-fiches { margin: 6px 0 0 52px; display: grid; gap: 6px; }
+.tescia-fiche {
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--bg); border-left: 3px solid var(--blue);
+}
+.tescia-fiche summary, .tescia-similaires > summary, .tescia-mini-solution summary, .tescia-notions > summary {
+  cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--text-dim);
+}
+.tescia-fiche[open] > summary { margin-bottom: 8px; }
+.tescia-fiche .prose, .tescia-similaires .prose { max-width: none; }
+.tescia-fiche-marque {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--blue);
+  margin-right: 8px; font-weight: 700;
+}
+.tescia-notions { margin-bottom: 14px; display: grid; gap: 6px; }
+.tescia-notions > summary { margin-bottom: 4px; }
+.tescia-notions .tescia-fiche { margin-top: 6px; }
+.tescia-similaires {
+  margin: 6px 0 0 52px; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--bg); border-left: 3px solid var(--amber);
+}
+.tescia-similaires[open] > summary { margin-bottom: 8px; }
+.tescia-mini { padding: 8px 0 10px; border-top: 1px solid var(--border-soft); }
+.tescia-mini .tescia-num { min-width: 52px; }
+.tescia-mini.juste .tescia-num { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.tescia-mini.faux .tescia-num { background: color-mix(in srgb, var(--rose) 22%, transparent); color: var(--rose); }
+.tescia-mini .tescia-choix { margin-left: 62px; }
+.tescia-mini-saisie { margin: 8px 0 0 62px; gap: 6px; flex-wrap: wrap; }
+.tescia-mini-champ { flex: 1 1 200px; min-width: 0; }
+.tescia-mini-verdict { margin: 6px 0 0 62px; font-size: .86rem; }
+.tescia-mini-verdict .ok { color: var(--accent); font-weight: 600; }
+.tescia-mini-verdict .ko { color: var(--rose); }
+.tescia-mini-solution { margin: 6px 0 0 62px; }
+.tescia-mini-solution[open] > summary { margin-bottom: 6px; }
+@media (max-width: 640px) {
+  .tescia-fiches, .tescia-similaires { margin-left: 0; }
+  .tescia-mini .tescia-choix, .tescia-mini-saisie, .tescia-mini-verdict, .tescia-mini-solution { margin-left: 0; }
+}
+
+/* --- Planning --------------------------------------------------------------- */
+
+/* Une couleur par type, posée une fois et reprise partout par `--pl`. */
+.pl-bloc.pl-revision { --pl: var(--violet); }
+.pl-bloc.pl-tache { --pl: var(--amber); }
+.pl-bloc.pl-cours { --pl: var(--blue); }
+
+.pl-barre { margin-bottom: 14px; }
+.pl-semaine { margin: 0 0 0 6px; font-size: 1.15rem; }
+.pl-prec svg { transform: rotate(180deg); }
+.pl-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+.pl-principal { min-width: 0; }
+
+.pl-grille { background: var(--panel); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; }
+.pl-entete, .pl-sansheure, .pl-corps { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); }
+/* La grille défile, son en-tête non : la même gouttière garde les colonnes alignées. */
+.pl-entete, .pl-sansheure { padding-right: 10px; }
+.pl-defile { height: calc(100vh - 330px); min-height: 320px; overflow-y: scroll; }
+.pl-defile::-webkit-scrollbar { width: 10px; }
+.pl-jour { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 10px 4px 8px; font-size: .78rem; color: var(--text-dim); }
+.pl-jour strong { font-size: 1rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.pl-jour.aujourdhui, .pl-jour.aujourdhui strong { color: var(--accent); }
+.pl-sansheure { border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border); }
+.pl-sansheure > .faint { font-size: .7rem; padding: 7px 0 0 10px; }
+.pl-case { min-height: 30px; padding: 3px 2px; border-left: 1px solid var(--border-soft); cursor: pointer; display: grid; gap: 3px; align-content: start; min-width: 0; }
+.pl-case:hover { background: var(--panel-2); }
+
+.pl-corps { position: relative; }
+.pl-heures { position: relative; }
+.pl-heures span { position: absolute; right: 8px; transform: translateY(-50%); font-size: .7rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.pl-colonne {
+  position: relative; border-left: 1px solid var(--border-soft); cursor: pointer; min-width: 0;
+  background-image: linear-gradient(to bottom, var(--border-soft) 1px, transparent 1px);
+  background-size: 100% 46px;
+}
+.pl-colonne.vacances { background-color: color-mix(in srgb, var(--text-faint) 4%, transparent); }
+.pl-colonne.aujourdhui { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+.pl-maintenant { position: absolute; left: 0; right: 0; height: 2px; background: var(--rose); pointer-events: none; z-index: 2; }
+.pl-repere { position: absolute; left: 2px; right: 2px; height: 20px; border-top: 2px solid var(--accent); color: var(--accent); font-size: .72rem; font-weight: 650; pointer-events: none; z-index: 3; }
+
+.pl-bloc {
+  display: flex; gap: 5px; align-items: flex-start; min-width: 0; padding: 3px 5px; cursor: pointer;
+  border-radius: 6px; font-size: .76rem; line-height: 1.25; overflow: hidden;
+  background: color-mix(in srgb, var(--pl) 20%, var(--panel)); color: var(--text);
+}
+.pl-colonne > .pl-bloc { position: absolute; z-index: 1; }
+.pl-bloc:hover { background: color-mix(in srgb, var(--pl) 30%, var(--panel)); }
+.pl-bloc:focus-visible, .pl-coche:focus-visible, .pl-seance-duree:focus-visible, .pl-notion-titre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pl-texte { min-width: 0; display: flex; flex-direction: column; }
+.pl-heure { font-size: .7rem; color: var(--pl); font-weight: 650; white-space: nowrap; }
+.pl-titre { overflow-wrap: anywhere; font-weight: 550; }
+.pl-bloc.court .pl-texte { flex-direction: row; gap: 5px; }
+.pl-bloc.court .pl-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-bloc.faite { background: var(--panel-2); color: var(--text-dim); }
+.pl-bloc.faite .pl-titre, .pl-bloc.annulee .pl-titre { text-decoration: line-through; }
+.pl-bloc.annulee { background: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--text-dim); }
+.pl-bloc.attend { box-shadow: inset 0 0 0 1px var(--pl); }
+
+.pl-coche {
+  flex: none; width: 15px; height: 15px; margin-top: 1px; padding: 0; cursor: pointer;
+  border: 1.5px solid var(--pl); border-radius: 4px; background: transparent; position: relative;
+}
+.pl-coche.on { background: var(--accent); border-color: var(--accent); }
+.pl-coche.on::after { content: ''; position: absolute; left: 3.5px; top: .5px; width: 3px; height: 7px; border: solid var(--sur-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.pl-attente { background: var(--panel); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
+.pl-attente summary { cursor: pointer; font-weight: 600; font-size: .88rem; }
+.pl-attente-ligne { display: flex; align-items: center; gap: 8px; padding-top: 8px; font-size: .86rem; }
+.pl-attente-ligne .grow { min-width: 0; overflow-wrap: anywhere; }
+
+/* Liste de révision : surlignée comme au feutre quand c'est prévu, barrée
+   quand c'est fait et confirmé. */
+.pl-revision .card-title h2 { font-size: 1.05rem; }
+aside.pl-revision { padding: 16px; max-height: calc(100vh - 170px); overflow-y: auto; }
+.pl-vide { color: var(--text-dim); font-size: .86rem; line-height: 1.5; }
+.pl-notion { padding: 10px 0; border-top: 1px solid var(--border-soft); }
+.pl-notion-tete { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+.pl-notion-titre { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; font-size: .92rem; color: var(--text); text-align: left; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.pl-notion-titre:hover { color: var(--accent); }
+.pl-notion.prevue .pl-notion-titre span { background: color-mix(in srgb, var(--amber) 32%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 4px; border-radius: 3px; }
+.pl-notion.faite .pl-notion-titre { text-decoration: line-through; color: var(--text-faint); }
+.pl-seances { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.pl-seance { font: inherit; font-size: .76rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; border: 1px dashed var(--border); background: transparent; color: var(--text-dim); }
+.pl-seances .pl-seance { display: inline-flex; align-items: center; padding: 0 0 0 7px; }
+.pl-seances .pl-seance:hover { color: var(--text); border-color: var(--text-faint); }
+.pl-seance .pl-coche { --pl: currentColor; color: inherit; width: 13px; height: 13px; margin: 0; }
+/* La case est petite, sa zone de clic non. */
+.pl-seance .pl-coche::before { content: ''; position: absolute; inset: -7px -4px -7px -9px; }
+.pl-seance .pl-coche.on::after { left: 2.5px; top: -.5px; }
+.pl-seance-duree { font: inherit; color: inherit; background: none; border: 0; border-radius: 5px; padding: 3px 9px 3px 6px; cursor: pointer; }
+.pl-seance.aplacer .pl-seance-duree { cursor: grab; }
+.pl-seance.faite .pl-seance-duree { text-decoration: line-through; }
+.pl-seance.prevue { background: color-mix(in srgb, var(--amber) 32%, transparent); border: 1px solid transparent; color: var(--text); }
+.pl-seance.aconfirmer { border: 1px solid var(--amber); color: var(--amber); }
+.pl-seance.faite { border: 1px solid transparent; background: var(--panel-2); color: var(--text-faint); text-decoration: line-through; }
+.pl-legende { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.pl-legende .pl-seance { font-size: .7rem; padding: 1px 7px; }
+
+.pl-groupe { margin-bottom: 12px; }
+.pl-groupe > span { display: block; font-size: .78rem; color: var(--text-dim); margin-bottom: 5px; font-weight: 550; }
+.pl-trois { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; }
+.pl-apercu { margin-top: 6px; }
+.pl-alerte { color: var(--rose); font-size: .84rem; }
+
+.pl-liste { display: grid; gap: 14px; }
+.pl-liste-jour h3 { margin: 0; font-size: .92rem; font-weight: 600; }
+.pl-liste-jour h3::first-letter { text-transform: uppercase; }
+.pl-liste-jour.aujourdhui h3 { color: var(--accent); }
+.pl-liste-jour .pl-bloc { padding: 9px 10px; margin-top: 6px; font-size: .88rem; gap: 10px; }
+.pl-liste-jour .pl-coche { width: 20px; height: 20px; }
+.pl-liste-jour .pl-coche.on::after { left: 5.5px; top: 2px; width: 4px; height: 9px; }
+
+@media (max-width: 1100px) { .pl-colonnes { grid-template-columns: minmax(0, 1fr); } aside.pl-revision { max-height: none; } }
+@media (max-width: 820px) {
+  .pl-seances { gap: 8px; }
+  .pl-seance .pl-coche { width: 20px; height: 20px; }
+  .pl-seance .pl-coche.on::after { left: 5.5px; top: 2px; width: 4px; height: 9px; }
+  .pl-seance-duree { padding: 8px 12px 8px 9px; font-size: .86rem; }
+}
+@media (max-width: 640px) { .pl-trois { grid-template-columns: 1fr; gap: 0; } .pl-semaine { order: 5; width: 100%; margin: 4px 0 0; } }
+/* Le calendrier et l'horloge des champs sont dessinés par Chromium : sans cette
+   indication, ils restent noirs sur le fond sombre. */
+html:not([data-theme="clair"]) input[type="date"], html:not([data-theme="clair"]) input[type="time"] { color-scheme: dark; }
+
+/* --- Problèmes ouverts ----------------------------------------------------- */
+
+.pb-intro { max-width: 72ch; margin: 0 0 14px; }
+.pb-recherche { width: 100%; max-width: 460px; margin-bottom: 12px; }
+.pb-domaines { margin-bottom: 10px; }
+.pb-bilan { margin: 12px 0 10px; }
+.pb-liste { display: grid; gap: 10px; max-width: 860px; }
+.pb-liste > .pb-carte { padding: 14px 18px; margin: 0; }
+.pb-tete { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pb-tete h3 { margin: 0; font-size: 1.02rem; }
+.pb-tete .tag { margin-left: auto; }
+.pb-enonce { margin-top: 6px; }
+.pb-enonce p:last-child, .pb-point p:last-child { margin-bottom: 0; }
+.pb-point { margin-top: 6px; color: var(--text-dim); font-size: .92em; }
+.pb-pied { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: .86rem; }
+.pb-lien { color: var(--accent); }
+.pb-suite { justify-self: center; margin: 6px 0 18px; }
+/* Étroit : les rayons tiennent sur une ligne qui défile, sinon ils remplissent l'écran. */
+@media (max-width: 720px) {
+  #view .pb-domaines { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  #view .pb-domaines .pill { flex: none; }
 }

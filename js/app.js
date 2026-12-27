@@ -26,15 +26,19 @@ import recherche from './views/recherche.js';
 import parcours from './views/parcours.js';
 import mur from './views/mur.js';
 import tescia from './views/tescia.js';
+import problemes from './views/problemes.js';
 import python from './views/python.js';
 import carnet, { FENETRE_CARNET } from './views/carnet.js';
 import documents from './views/documents.js';
 import listes from './views/listes.js';
+import planning, { nombreAConfirmer } from './views/planning.js';
+import { brancherPont } from './pont-navigateur.js';
+import { brancherAgenda } from './agenda.js';
 import { positionDeReprise } from './parcours.js';
 
 const VIEWS = {
-  dashboard, arbre, parcours, mur, tescia, python, carnet, documents, listes, exercices, revisions, objectifs,
-  positionnement, editeur, banc, arbres, mathraining, ressources, statistiques, reglages, recherche,
+  dashboard, arbre, parcours, mur, tescia, python, carnet, documents, listes, planning, exercices, revisions, objectifs,
+  positionnement, editeur, banc, arbres, mathraining, ressources, statistiques, reglages, recherche, problemes,
 };
 
 const viewHost = document.getElementById('view');
@@ -82,13 +86,14 @@ export function setCrumbs(parts) {
 const RACCOURCIS = [
   { touche: 'd', route: 'dashboard', libelle: 'Tableau de bord' },
   { touche: 'a', route: 'arbre', libelle: 'Arbre des savoirs' },
+  { touche: 'c', route: 'planning', libelle: 'Planning (calendrier)' },
   { touche: 'e', route: 'exercices', libelle: 'Exercices' },
   { touche: 'r', route: 'revisions', libelle: 'Révisions' },
   { touche: 'o', route: 'objectifs', libelle: 'Objectifs' },
   { touche: 'p', route: 'positionnement', libelle: 'Test de positionnement' },
   { touche: 'l', route: 'editeur', libelle: 'Éditeur LaTeX' },
   { touche: 'm', route: 'mur', libelle: 'Mur' },
-  { touche: 't', route: 'tescia', libelle: 'Entraînement TeScIA' },
+  { touche: 't', route: 'tescia', libelle: 'Entraînement TeScIA et Avenir' },
   { touche: 'b', route: 'banc', libelle: 'Banc d\'essai' },
   { touche: 's', route: 'statistiques', libelle: 'Statistiques' },
 ];
@@ -192,6 +197,8 @@ function refreshBadges() {
   const badge = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n > 0 ? String(n) : ''; };
   badge('badge-revisions', dueCards().length);
   badge('badge-objectifs', S.data.goals.filter((g) => !g.done && (!g.due || g.due <= new Date().toISOString().slice(0, 10))).length);
+  // Révisions et tâches passées, pas encore confirmées.
+  badge('badge-planning', nombreAConfirmer());
   // Étapes restantes du parcours : la reprise doit se voir sans ouvrir l'écran.
   const p = S.data.parcours;
   const reste = p?.etapes?.length ? p.etapes.length - positionDeReprise(p, S.data.mastery, p.options?.seuil ?? 70) : 0;
@@ -414,6 +421,8 @@ async function main() {
   api.on('polya:navigate', (route) => navigate(route === 'seance' ? 'dashboard' : route));
   api.on('polya:espace', () => basculerEspace());
   subscribe(() => refreshBadges());
+  // La fenêtre détachée du carnet ne tient pas le planning : une seule répond.
+  if (!FENETRE_CARNET) { brancherPont(); brancherAgenda(); }
   // Des collections viennent d'arriver d'un autre appareil : l'écran affiché
   // est repeint sur les nouvelles données.
   subscribe((raison) => { if (raison === 'synchro') render(); });

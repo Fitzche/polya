@@ -304,6 +304,22 @@ export function createRun({
     return { theta: thetaFor(question.node), global: thetaGlobal() };
   }
 
+  // Une réponse écrite refusée que l'élève fait compter juste : la comparaison
+  // automatique bute parfois sur une écriture qu'elle ne sait pas ramener. On
+  // réécrit l'observation déjà enregistrée, sans compter la question deux fois.
+  function requalifier(questionId, resultat = {}) {
+    const a = asked.find((x) => x.id === questionId);
+    if (!a || a.skipped) return false;
+    const s = typeof resultat.score === 'number' ? clamp(resultat.score, 0, 1) : (resultat.correct ? 1 : 0);
+    a.score = s;
+    a.s = s;
+    a.correct = !!resultat.correct;
+    a.forcee = !!resultat.forcee;
+    version += 1;
+    cache.clear();
+    return true;
+  }
+
   // Conversion aptitude → maîtrise : probabilité de réussir une question au
   // niveau visé par la notion, sans crédit de hasard.
   function masteryFor(nodeId) {
@@ -386,7 +402,7 @@ export function createRun({
   }
 
   return {
-    next, answer, report, masteryFor, thetaFor, erreurType,
+    next, answer, requalifier, report, masteryFor, thetaFor, erreurType,
     get asked() { return asked; },
     get length() { return length; },
     get theta() { return thetaGlobal(); },

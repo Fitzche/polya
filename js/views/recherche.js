@@ -1,5 +1,6 @@
 import { el, clear, prose, fold, contains } from '../ui.js';
-import { S, allNodes, node, sheet, exercisesOf } from '../state.js';
+import { S, allNodes, node, sheet, exercisesOf, lesProblemes } from '../state.js';
+import { aPlat, filtrer } from '../components/problemes.js';
 
 const MAX = 40;
 
@@ -20,7 +21,7 @@ export default function recherche({ host, param, navigate, setCrumbs }) {
     return;
   }
 
-  const results = { notions: [], fiches: [], exercices: [], notes: [], questions: [] };
+  const results = { notions: [], fiches: [], exercices: [], notes: [], questions: [], problemes: filtrer(aPlat(lesProblemes()), { texte: q }) };
 
   for (const n of allNodes()) {
     const hay = `${n.title} ${(n.tags || []).join(' ')} ${n.summary || ''}`;
@@ -82,6 +83,14 @@ export default function recherche({ host, param, navigate, setCrumbs }) {
       el('div', { class: 'title' }, ex.title),
       el('div', { class: 'faint' }, snippet(String(ex.enonce || '').replace(/\s+/g, ' '), q))),
     el('span', { class: 'tag' }, `difficulté ${ex.difficulty || 3}`)));
+
+  section('Problèmes ouverts', results.problemes, (p) => el('div', {
+    class: 'list-item', style: { cursor: 'pointer' }, onClick: () => navigate('problemes', p.id),
+  },
+    el('div', { class: 'grow' },
+      el('div', { class: 'title' }, p.nom),
+      el('div', { class: 'faint' }, snippet(p.enonce.replace(/\s+/g, ' '), q))),
+    el('span', { class: 'tag' }, p.nomDomaine)));
 
   section('Mes notes', results.notes, (nt) => el('div', {
     class: 'list-item', style: { cursor: 'pointer' }, onClick: () => navigate('arbre', nt.nodeId),

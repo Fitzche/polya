@@ -2,6 +2,8 @@ import { el, clear, toast, formatDate, confirmDialog, modal } from '../ui.js';
 import { S, api, save, saveNow, applyTheme, reloadContent, allNodes } from '../state.js';
 import { statsPubliables } from '../classement.js';
 import { normaliserDepot } from '../synchro.js';
+import { cartePont } from '../components/carte-pont.js';
+import { carteAgenda } from '../components/carte-agenda.js';
 import {
   reglageSynchro, appareilParDefaut, synchroConfiguree, synchroniserAvecRetour, verifierSynchro, phraseBilan,
 } from '../synchro-appareil.js';
@@ -85,6 +87,8 @@ export default function reglages({ host, navigate, setCrumbs }) {
   });
 
   host.append(carteSynchro(navigate));
+  host.append(carteAgenda());
+  if (!WEB) host.append(cartePont());
   if (!WEB) host.append(carteCarnet());
   if (!WEB) host.append(carteCompte());
 
