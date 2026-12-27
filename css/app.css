@@ -2018,6 +2018,7 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 .serie-enonce { font-size: 1.04rem; }
 .serie-enonce .prose p:last-child { margin-bottom: 0; }
 .serie-question .tescia-choix { margin: 14px 0 0; }
+.serie-question .tescia-choix-bouton kbd { min-width: 28px; }
 .serie-question .serie-saisie { margin-top: 14px; font-size: 1rem; }
 .serie-actions { margin-top: 16px; }
 .serie-verdict {
@@ -2042,6 +2043,39 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
 @media (max-width: 820px) {
   .serie-question { padding: 14px 14px; }
 }
+
+/* --- TeScIA : questions rapides ------------------------------------------------------ */
+.rapide-duree { margin-bottom: 14px; }
+.rapide-duree > span { font-size: .8rem; color: var(--text-dim); }
+.rapide-durees { margin-top: 6px; }
+.rapide-durees .pill { min-width: 68px; text-align: center; padding: 8px 14px; font-size: .92rem; }
+.rapide-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.rapide-theme {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px; text-align: left;
+  font: inherit; font-size: .86rem; color: var(--text); cursor: pointer;
+  background: var(--panel-2); border: 1px solid transparent; border-radius: var(--radius-sm);
+}
+.rapide-theme:hover { background: var(--panel-3); }
+.rapide-theme.on { border-color: var(--accent); }
+.rapide-theme > .grow { flex: 1; min-width: 0; }
+.rapide-theme > :last-child { flex-basis: 100%; }
+.rapide-chrono { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .rapide-bandeau h1 { display: none; }
+  .rapide-bandeau .btn { margin-left: auto; }
+}
+.rapide-explication { display: grid; gap: 10px; margin-top: 12px; }
+.rapide-reflexe, .rapide-corrige { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--bg); }
+.rapide-reflexe { border-left: 3px solid var(--accent); }
+.rapide-corrige { border-left: 3px solid var(--violet); }
+.rapide-etiquette { margin-bottom: 4px; font-size: .8rem; font-weight: 600; color: var(--text-dim); }
+.rapide-explication .prose, .rapide-manquee .prose { max-width: none; }
+.rapide-explication .prose p:last-child { margin-bottom: 0; }
+.rapide-manquee { padding: 12px 0; border-top: 1px solid var(--border-soft); }
+.rapide-manquee:first-of-type { border-top: 0; padding-top: 0; }
+.rapide-manquee summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--text-dim); }
+.rapide-manquee details[open] summary { margin-bottom: 8px; }
+.rapide-manquee .serie-attendu { margin: 8px 0; }
 
 /* --- TeScIA : exercices d'entraînement ------------------------------------------------ */
 .exos-groupe { margin: 14px 0 4px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
@@ -2113,7 +2147,8 @@ body.fenetre-carnet .barre-mobile, body.fenetre-carnet .voile { display: none; }
   .tescia-choix-bouton .prose { flex: 1; }
   /* Une fraction dépasse un peu de sa ligne, un indice de son bord : la marge
      intérieure évite de les rogner, ou de faire naître une barre pour un pixel. */
-  [class*="tescia-"] .prose, .tescia-attendu, .tescia-mini-verdict { overflow-x: auto; overflow-y: hidden; padding: 1px 3px 7px 0; }
+  [class*="tescia-"] .prose, .tescia-attendu, .tescia-mini-verdict, .serie-enonce .prose,
+  .rapide-explication .prose, .rapide-manquee .prose { overflow-x: auto; overflow-y: hidden; padding: 1px 3px 7px 0; }
 }
 
 /* --- Planning --------------------------------------------------------------- */

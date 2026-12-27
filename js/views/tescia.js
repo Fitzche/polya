@@ -2,8 +2,8 @@
 // d'entraînement, la rendre, la noter, et repartir vers la leçon quand une
 // question a raté.
 //
-// Trois écrans : la liste (un onglet pour les exercices d'entraînement, un par
-// concours pour les sujets officiels et leurs notes), la composition, et la correction — où, pour un exercice
+// Trois écrans : la liste (un onglet pour les exercices d'entraînement, un pour
+// les questions rapides — voir `tescia-rapide.js` —, un par concours pour les sujets officiels et leurs notes), la composition, et la correction — où, pour un exercice
 // d'entraînement, chaque question a son corrigé, la fiche des notions qu'elle
 // mobilise et trois exercices similaires à faire sur place, tous repliés. La
 // copie en cours est enregistrée à chaque réponse : fermer l'application au
@@ -22,6 +22,7 @@ import {
   corriger, corrigerQuestion, parExercice, parNotion, questionsDe, progression, dureeMinutes, penaliteQcm, baremeDe, BAREME,
 } from '../components/tescia.js';
 import { carteEntrainement, lesExercices, EPREUVES_ENT, NIVEAUX, pastilles } from './tescia-entrainement.js';
+import { carteRapide, ecranRapide, serieRapideEnCours, nbRapides } from './tescia-rapide.js';
 
 const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
 const NATURE = {
@@ -127,7 +128,13 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
   else if (route === 'copie' && sujetTescia(id)) corrigerCopie(officiel(id));
   else if (route === 'exo' && exerciceEntrainement(id)) composer(entrainement(id));
   else if (route === 'exo-copie' && exerciceEntrainement(id)) corrigerCopie(entrainement(id));
-  else liste();
+  else if (route === 'rapide' && (id === 'bilan' ? S.data.tesciaSerie?.rapide?.dernier?.reponses?.length : serieRapideEnCours())) {
+    choisirOnglet('rapide');
+    ecranRapide({ zone, param: id, navigate, setCrumbs });
+  } else {
+    if (route === 'rapide') choisirOnglet('rapide');
+    liste();
+  }
 
   // --- Écran 1 : les sujets
   function liste() {
@@ -141,22 +148,17 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
       el('span', { class: 'spacer' }),
       el('button', { class: 'btn btn-small', onClick: aide }, '? Barème')));
 
-    if (!sujets.length && !nbExercices) {
+    const nbCourtes = nbRapides();
+    if (!sujets.length && !nbExercices && !nbCourtes) {
       zone.append(el('div', { class: 'empty' }, el('div', { class: 'big' }, '⏱'), el('h2', {}, 'Aucun sujet'),
         el('p', {}, 'Les sujets se rangent dans content/tescia/, un fichier par épreuve.')));
-      return;
-    }
-
-    // La version web ne contient que les exercices écrits pour Polya : pas d'onglets.
-    if (!sujets.length) {
-      zone.append(carteEntrainement({ navigate }),
-        el('p', { class: 'faint', style: { marginTop: '14px' } }, 'Les sujets officiels des concours se composent dans l\'application pour ordinateur.'));
       return;
     }
 
     const presents = CONCOURS.filter((c) => sujets.some((s) => concoursDe(s) === c));
     const onglets = [
       nbExercices ? { id: 'exercices', texte: `Exercices d'entraînement (${nbExercices})` } : null,
+      nbCourtes ? { id: 'rapide', texte: `Questions rapides (${nbCourtes})` } : null,
       ...presents.map((c) => ({ id: c.id, texte: `${c.onglet} (${sujets.filter((s) => concoursDe(s) === c).length})` })),
     ].filter(Boolean);
     const ouvert = (onglets.find((o) => o.id === reglages().onglet) || onglets[0]).id;
@@ -166,8 +168,12 @@ export default function tescia({ host, param, navigate, setCrumbs }) {
     }, o.texte))));
 
     // S'entraîner sans consommer les annales : les exercices écrits pour Polya.
-    if (ouvert === 'exercices') {
-      zone.append(carteEntrainement({ navigate }));
+    if (ouvert === 'exercices' || ouvert === 'rapide') {
+      zone.append((ouvert === 'rapide' ? carteRapide : carteEntrainement)({ navigate }));
+      // La version web ne contient que ce qui est écrit pour Polya.
+      if (!sujets.length) {
+        zone.append(el('p', { class: 'faint', style: { marginTop: '14px' } }, 'Les sujets officiels des concours se composent dans l\'application pour ordinateur.'));
+      }
       return;
     }
 

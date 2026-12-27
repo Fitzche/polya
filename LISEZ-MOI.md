@@ -11,7 +11,7 @@ s'installe (« Ajouter à l'écran d'accueil ») pour fonctionner hors connexion
 
 Présent : tableau de bord, planning, problèmes ouverts, révisions et listes, exercices, carnet,
 documents, éditeur LaTeX, Python, mur, objectifs, positionnement, banc d'essai,
-exercices d'entraînement TeScIA, statistiques, réglages et synchronisation.
+exercices d'entraînement et questions rapides TeScIA, statistiques, réglages et synchronisation.
 
 Absent, par choix : l'arbre des savoirs et les cours, la bibliothèque d'arbres,
 le parcours, et les sujets officiels des concours — transcrits des annales officielles, ils ne

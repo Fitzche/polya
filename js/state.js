@@ -171,6 +171,7 @@ function buildContentIndex(raw, actifs = null) {
     mathraining: raw.mathraining || { sections: [] },
     tescia: raw.tescia || [],
     tesciaEntrainement: raw.tesciaEntrainement || [],
+    tesciaRapide: raw.tesciaRapide || [],
     problemes: raw.problemes || [],
     arbres: raw.arbres || [],
     appartenance,
@@ -190,6 +191,8 @@ export const sujetTescia = (id) => (S.content?.tescia || []).find((x) => x.id ==
 // des questions écrites pour PolyaMath, pour que l'entraînement au format ne
 // consomme pas les sujets réservés aux compositions chronométrées.
 export const lesEntrainements = () => S.content?.tesciaEntrainement || [];
+/** Les questions rapides, un élément par thème. */
+export const lesRapides = () => S.content?.tesciaRapide || [];
 /** Un exercice d'entraînement par son nom (`urne-polya` pour `ex.urne-polya`). */
 export const exerciceEntrainement = (nom) => lesEntrainements().find((x) => x.id === `ex.${nom}`) || null;
 

@@ -495,14 +495,19 @@ function melanger(liste, alea) {
  * c'est tout l'intérêt de mêler les sujets.
  */
 export function choisirSerie(pool, { nombre = 20, mode = 'priorite' } = {}, historique = {}, alea = Math.random) {
+  return repartir(ordonner(pool, mode, historique, alea).slice(0, Math.max(0, nombre)));
+}
+
+/** Les candidats d'un tirage, dans l'ordre où on les prend. `echecs` : ce qui vaut « à revoir ». */
+function ordonner(pool, mode, historique, alea, echecs = ['faux']) {
   const h = (e) => historique[e.cle];
-  let candidats = mode === 'ratees' ? pool.filter((e) => h(e)?.dernier === 'faux') : pool;
+  let candidats = mode === 'ratees' ? pool.filter((e) => echecs.includes(h(e)?.dernier)) : pool;
   candidats = melanger(candidats, alea);
   if (mode !== 'hasard') {
     const groupe = (e) => {
       const x = h(e);
       if (!x) return 1;
-      if (x.dernier === 'faux') return 0;
+      if (echecs.includes(x.dernier)) return 0;
       if (x.dernier === 'passe') return 1;
       return 2;
     };
@@ -510,7 +515,49 @@ export function choisirSerie(pool, { nombre = 20, mode = 'priorite' } = {}, hist
     candidats.sort((a, b) => groupe(a) - groupe(b)
       || (groupe(a) === 2 ? String(h(a).date || '').localeCompare(String(h(b).date || '')) : 0));
   }
-  const choisies = candidats.slice(0, Math.max(0, nombre));
+  return candidats;
+}
+
+// --- Questions rapides ------------------------------------------------------------------
+
+/** Lire la correction prend aussi du temps : on le compte dans la durée d'une série. */
+export const LECTURE_CORRIGE = 20;
+
+/**
+ * Les questions rapides à plat. `themes` : les fichiers de content/tescia-rapide/
+ * (`{ id, titre, questions }`) ; chaque question porte son épreuve et son temps visé.
+ */
+export function reservoirRapide(themes, { epreuves = null, theme = '' } = {}) {
+  const out = [];
+  for (const s of themes || []) {
+    if (theme && s.id !== theme) continue;
+    for (const q of s.questions || []) {
+      if (epreuves && !epreuves.includes(q.epreuve || s.epreuve)) continue;
+      out.push({ cle: cleQuestion(s.id, q.id), sujet: s.id, theme: s.id, themeTitre: s.titre, question: q });
+    }
+  }
+  return out;
+}
+
+/** La durée prévue d'une série, en secondes : temps visés et lecture des corrigés. */
+export const dureeDe = (entrees) => entrees.reduce((s, e) => s + (e.question.temps || 60) + LECTURE_CORRIGE, 0);
+
+/**
+ * Tire des questions pour remplir `secondes`, sans dépasser. Mêmes priorités que
+ * `choisirSerie`, sauf qu'une question passée vaut « à revoir » : ici, passer veut
+ * dire « je ne sais pas ». Une question trop longue pour ce qui reste cède la place
+ * à la suivante, et une série a toujours au moins une question.
+ */
+export function choisirParDuree(pool, { secondes = 600, mode = 'priorite' } = {}, historique = {}, alea = Math.random) {
+  const choisies = [];
+  let reste = secondes;
+  for (const e of ordonner(pool, mode, historique, alea, ['faux', 'passe'])) {
+    const d = dureeDe([e]);
+    if (choisies.length && d > reste) continue;
+    choisies.push(e);
+    reste -= d;
+    if (reste <= 0) break;
+  }
   return repartir(choisies);
 }
 

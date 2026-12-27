@@ -141,13 +141,15 @@ export default function dashboard({ host, navigate, setCrumbs }) {
           icone: 'exercices', titre: 'Exercices',
           compteur: `${S.content.exercises.length}`,
           vide: 'Toute la banque, filtrable par matière, niveau et difficulté.',
-          actions: [el('button', { class: 'btn btn-small', onClick: () => navigate('exercices') }, 'S\'entraîner')],
+          actions: [el('button', { class: 'btn btn-small', onClick: () => navigate('exercices') }, 'S\'entraîner'),
+            el('button', { class: 'btn btn-small', onClick: () => navigate('tescia', 'rapide') }, 'Questions rapides')],
         })
         : carte({
           icone: 'chrono', titre: 'TeScIA',
           compteur: `${Object.values(S.data.tescia || {}).reduce((n, t) => n + (t.copies || []).length, 0)} copie(s)`,
           vide: 'Les sujets officiels du concours, en conditions réelles.',
-          actions: [el('button', { class: 'btn btn-small', onClick: () => navigate('tescia') }, 'S\'entraîner')],
+          actions: [el('button', { class: 'btn btn-small', onClick: () => navigate('tescia') }, 'S\'entraîner'),
+            el('button', { class: 'btn btn-small', onClick: () => navigate('tescia', 'rapide') }, 'Questions rapides')],
         })));
   }
 

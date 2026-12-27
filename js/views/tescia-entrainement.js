@@ -22,7 +22,7 @@ export const NIVEAUX = { 1: 'standard', 2: 'soutenu', 3: 'difficile' };
 export const pastilles = (n) => `${'●'.repeat(n)}${'○'.repeat(Math.max(0, 3 - n))}`;
 
 // L'épreuve 1 est commune à tous : chaque filtre la garde.
-const FILTRES = {
+export const FILTRES = {
   tout: { libelle: 'Tous', epreuves: ORDRE },
   B: { libelle: 'Épreuve 1 + option B', epreuves: ['MG', 'MGA', 'AB'] },
   A: { libelle: 'Épreuve 1 + option A', epreuves: ['MG', 'AB', 'ME'] },

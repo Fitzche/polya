@@ -1,5 +1,5 @@
 {
- "construction": "3.7.0-my5uzl4z",
+ "construction": "3.8.0-my6aojia",
  "fichiers": [
   ".nojekyll",
   "LISEZ-MOI.md",
@@ -78,6 +78,7 @@
   "js/views/revisions.js",
   "js/views/statistiques.js",
   "js/views/tescia-entrainement.js",
+  "js/views/tescia-rapide.js",
   "js/views/tescia.js",
   "js/web/pont.js",
   "manifest.webmanifest",
